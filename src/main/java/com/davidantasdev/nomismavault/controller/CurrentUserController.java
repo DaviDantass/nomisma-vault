@@ -38,7 +38,7 @@ public class CurrentUserController {
 
   @DeleteMapping
   public ResponseEntity<Void> deleteProfile() {
-    userService.delete(currentUserId());
+    userService.deleteAccount(currentUserId());
     return ResponseEntity.noContent().build();
   }
 

@@ -21,7 +21,7 @@ public class PortfolioSnapshotService {
   @Transactional
   public void captureDailySnapshots() {
     LocalDate today = LocalDate.now();
-    for (Portfolio portfolio : portfolioRepository.findAll()) {
+    for (Portfolio portfolio : portfolioRepository.findAllActive()) {
       if (snapshotRepository.existsByPortfolioAndSnapshotDate(portfolio, today)) continue;
       PortfolioSummaryResponse summary =
           portfolioService.getSummary(portfolio.getUser().getId(), portfolio.getId());

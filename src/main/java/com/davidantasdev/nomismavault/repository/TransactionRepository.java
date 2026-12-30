@@ -9,9 +9,15 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      "update Transaction transaction set transaction.notes = null where transaction.portfolio.id in (select portfolio.id from Portfolio portfolio where portfolio.user.id = :userId)")
+  void clearNotesOf(Long userId);
 
   boolean existsByAsset(Asset asset);
 

@@ -24,7 +24,7 @@ public class PortfolioAccessService {
   @Transactional(readOnly = true)
   public Portfolio getOwnedPortfolio(Long portfolioId) {
     return portfolioRepository
-        .findByIdAndUserId(portfolioId, authenticatedUserProvider.getCurrentUserId())
+        .findActiveByIdAndUserId(portfolioId, authenticatedUserProvider.getCurrentUserId())
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 
@@ -32,7 +32,7 @@ public class PortfolioAccessService {
   @Transactional(propagation = Propagation.MANDATORY)
   public Portfolio lockOwnedPortfolio(Long portfolioId) {
     return portfolioRepository
-        .findOwnedForUpdate(portfolioId, authenticatedUserProvider.getCurrentUserId())
+        .findActiveOwnedForUpdate(portfolioId, authenticatedUserProvider.getCurrentUserId())
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 }

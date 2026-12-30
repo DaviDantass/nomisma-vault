@@ -41,7 +41,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Paginação com contrato estável e erros no padrão `ProblemDetail` (RFC 9457).
 - Cotações Brapi com cache, timeout, fallback e tratamento de indisponibilidade, limite e ativo não encontrado.
 - Indicadores SELIC e IPCA pelo Banco Central (SGS).
-- Auditoria de criação e exclusão de transações financeiras.
+- Carteiras são arquivadas em vez de apagadas, e a auditoria em `/api/v1/me/audit` não pode ser alterada nem no banco.
 - Swagger/OpenAPI, coleção Postman, CI e migrations Flyway.
 
 ## 🛠️ Tecnologias

@@ -47,11 +47,8 @@ public class User implements UserDetails {
   @UpdateTimestamp
   private LocalDateTime updatedAt;
 
-  @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<Portfolio> portfolios;
-
-  @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<PriceAlert> priceAlerts;
+  @Column(name = "deleted_at")
+  private LocalDateTime deletedAt;
 
   public User() {}
 
@@ -110,28 +107,23 @@ public class User implements UserDetails {
     this.role = role;
   }
 
+  /**
+   * Apaga os dados pessoais e bloqueia o acesso, mantendo o id que as transações referenciam. O
+   * domínio .invalid é reservado e nunca recebe e-mail.
+   */
+  public void anonymize(LocalDateTime when) {
+    this.name = "Conta excluída";
+    this.email = "deleted-" + id + "@deleted.invalid";
+    this.password = "deleted";
+    this.deletedAt = when;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }
 
   public void setCreatedAt(LocalDateTime createdAt) {
     this.createdAt = createdAt;
-  }
-
-  public List<Portfolio> getPortfolios() {
-    return portfolios;
-  }
-
-  public void setPortfolios(List<Portfolio> portfolios) {
-    this.portfolios = portfolios;
-  }
-
-  public List<PriceAlert> getPriceAlerts() {
-    return priceAlerts;
-  }
-
-  public void setPriceAlerts(List<PriceAlert> priceAlerts) {
-    this.priceAlerts = priceAlerts;
   }
 
   public LocalDateTime getUpdatedAt() {
@@ -200,6 +192,6 @@ public class User implements UserDetails {
 
   @Override
   public boolean isEnabled() {
-    return true;
+    return deletedAt == null;
   }
 }

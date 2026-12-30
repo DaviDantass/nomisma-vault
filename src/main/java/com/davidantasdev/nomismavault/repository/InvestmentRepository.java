@@ -21,6 +21,7 @@ public interface InvestmentRepository extends JpaRepository<Investment, Long> {
 
   Optional<Investment> findByPortfolioAndAsset(Portfolio portfolio, Asset asset);
 
-  @Query("select distinct investment.asset from Investment investment")
+  @Query(
+      "select distinct investment.asset from Investment investment where investment.portfolio.archivedAt is null")
   List<Asset> findDistinctAssetsInPortfolios();
 }

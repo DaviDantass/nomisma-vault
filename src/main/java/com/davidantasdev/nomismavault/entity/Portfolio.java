@@ -4,14 +4,12 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
-@Table(
-    name = "portfolios",
-    uniqueConstraints = {@UniqueConstraint(columnNames = {"user_id", "name"})})
+/** Excluir uma carteira apenas a arquiva: transações e posições continuam no banco. */
+@Table(name = "portfolios")
 public class Portfolio {
 
   @Id
@@ -34,14 +32,8 @@ public class Portfolio {
   @CreationTimestamp
   private LocalDateTime createdAt;
 
-  @OneToMany(mappedBy = "portfolio", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<Investment> investments;
-
-  @OneToMany(mappedBy = "portfolio", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<Transaction> transactions;
-
-  @OneToMany(mappedBy = "portfolio", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<PortfolioSnapshot> snapshots;
+  @Column(name = "archived_at")
+  private LocalDateTime archivedAt;
 
   public Portfolio() {}
 
@@ -83,36 +75,20 @@ public class Portfolio {
     this.description = description;
   }
 
+  public void archive(LocalDateTime when) {
+    this.archivedAt = when;
+  }
+
+  public LocalDateTime getArchivedAt() {
+    return archivedAt;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }
 
   public void setCreatedAt(LocalDateTime createdAt) {
     this.createdAt = createdAt;
-  }
-
-  public List<Investment> getInvestments() {
-    return investments;
-  }
-
-  public void setInvestments(List<Investment> investments) {
-    this.investments = investments;
-  }
-
-  public List<Transaction> getTransactions() {
-    return transactions;
-  }
-
-  public void setTransactions(List<Transaction> transactions) {
-    this.transactions = transactions;
-  }
-
-  public List<PortfolioSnapshot> getSnapshots() {
-    return snapshots;
-  }
-
-  public void setSnapshots(List<PortfolioSnapshot> snapshots) {
-    this.snapshots = snapshots;
   }
 
   @Override

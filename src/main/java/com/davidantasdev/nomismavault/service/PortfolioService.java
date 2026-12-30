@@ -12,33 +12,30 @@ import com.davidantasdev.nomismavault.repository.PortfolioRepository;
 import com.davidantasdev.nomismavault.repository.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class PortfolioService {
 
   private final PortfolioRepository portfolioRepository;
   private final UserRepository userRepository;
   private final InvestmentRepository investmentRepository;
   private final PortfolioMapper portfolioMapper;
-
-  public PortfolioService(
-      PortfolioRepository portfolioRepository,
-      UserRepository userRepository,
-      InvestmentRepository investmentRepository,
-      PortfolioMapper portfolioMapper) {
-    this.portfolioRepository = portfolioRepository;
-    this.userRepository = userRepository;
-    this.investmentRepository = investmentRepository;
-    this.portfolioMapper = portfolioMapper;
-  }
+  private final FinancialAuditService financialAuditService;
+  private final Clock clock;
 
   public Page<PortfolioResponse> findAllByUser(Long userId, Pageable pageable) {
-    return portfolioRepository.findAllByUserId(userId, pageable).map(portfolioMapper::toResponse);
+    return portfolioRepository
+        .findActiveByUserId(userId, pageable)
+        .map(portfolioMapper::toResponse);
   }
 
   public PortfolioResponse findById(Long userId, Long portfolioId) {
@@ -101,16 +98,20 @@ public class PortfolioService {
     return portfolioMapper.toResponse(portfolio);
   }
 
+  /** Arquiva a carteira. A trava espera compras e vendas em andamento terminarem. */
   @Transactional
-  public void delete(Long userId, Long portfolioId) {
-    Portfolio portfolio = findOwned(userId, portfolioId);
-
-    portfolioRepository.delete(portfolio);
+  public void archive(Long userId, Long portfolioId) {
+    Portfolio portfolio =
+        portfolioRepository
+            .findActiveOwnedForUpdate(portfolioId, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
+    portfolio.archive(LocalDateTime.now(clock));
+    financialAuditService.record("PORTFOLIO_ARCHIVED", portfolio);
   }
 
   private Portfolio findOwned(Long userId, Long portfolioId) {
     return portfolioRepository
-        .findByIdAndUserId(portfolioId, userId)
+        .findActiveByIdAndUserId(portfolioId, userId)
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 }

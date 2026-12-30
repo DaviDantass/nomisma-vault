@@ -63,7 +63,7 @@ class PortfolioServiceTest {
             new BigDecimal("100.00"),
             LocalDate.now());
 
-    when(portfolioRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(portfolio));
+    when(portfolioRepository.findActiveByIdAndUserId(10L, 1L)).thenReturn(Optional.of(portfolio));
     when(investmentRepository.findAllByPortfolio(portfolio)).thenReturn(List.of(first, second));
 
     PortfolioSummaryResponse summary = portfolioService.getSummary(1L, 10L);

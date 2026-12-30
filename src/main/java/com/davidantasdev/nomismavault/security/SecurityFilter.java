@@ -1,5 +1,6 @@
 package com.davidantasdev.nomismavault.security;
 
+import com.davidantasdev.nomismavault.entity.User;
 import com.davidantasdev.nomismavault.repository.UserRepository;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +33,7 @@ public class SecurityFilter extends OncePerRequestFilter {
     extractToken(request)
         .flatMap(tokenService::findUserId)
         .flatMap(userRepository::findById)
+        .filter(User::isEnabled)
         .ifPresent(
             user ->
                 SecurityContextHolder.getContext()

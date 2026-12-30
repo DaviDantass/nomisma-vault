@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PriceAlertRepository extends JpaRepository<PriceAlert, Long> {
 
+  void deleteAllByUserId(Long userId);
+
   boolean existsByAsset(Asset asset);
 
   long countByUserAndIsActive(User user, Boolean isActive);

@@ -64,7 +64,7 @@ public class CurrentUserPortfolioController {
 
   @DeleteMapping("/{portfolioId}")
   public ResponseEntity<Void> delete(@PathVariable Long portfolioId) {
-    portfolioService.delete(currentUserId(), portfolioId);
+    portfolioService.archive(currentUserId(), portfolioId);
     return ResponseEntity.noContent().build();
   }
 

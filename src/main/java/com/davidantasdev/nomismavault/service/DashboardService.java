@@ -29,7 +29,7 @@ public class DashboardService {
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     List<PortfolioSummaryResponse> portfolios =
-        portfolioRepository.findAllByUserId(userId).stream()
+        portfolioRepository.findAllActiveByUserId(userId).stream()
             .map(p -> portfolioService.getSummary(userId, p.getId()))
             .toList();
     BigDecimal invested =
