@@ -17,16 +17,23 @@ public class BcbEconomicIndicatorProvider implements EconomicIndicatorProvider {
   private static final DateTimeFormatter BCB_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   private final RestTemplate restTemplate;
   private final String baseUrl;
+  private final ProviderGuard guard;
 
   public BcbEconomicIndicatorProvider(
       RestTemplate restTemplate,
-      @Value("${bcb.api.url:https://api.bcb.gov.br/dados/serie/bcdata.sgs}") String baseUrl) {
+      @Value("${bcb.api.url:https://api.bcb.gov.br/dados/serie/bcdata.sgs}") String baseUrl,
+      ProviderGuard guard) {
     this.restTemplate = restTemplate;
     this.baseUrl = baseUrl;
+    this.guard = guard;
   }
 
   @Override
   public EconomicObservation getLatest(String seriesCode) {
+    return guard.call("bcb", () -> fetchLatest(seriesCode));
+  }
+
+  private EconomicObservation fetchLatest(String seriesCode) {
     try {
       BcbEntry[] entries =
           restTemplate.getForObject(

@@ -4,6 +4,7 @@ import com.davidantasdev.nomismavault.shared.ResourceNotFoundException;
 import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 /** Traduz indicadores suportados em séries do Banco Central sem expor códigos de infraestrutura. */
@@ -18,6 +19,9 @@ public class EconomicIndicatorService {
 
   private final EconomicIndicatorProvider provider;
 
+  @Cacheable(
+      value = "economic-indicators",
+      key = "#indicator.toLowerCase(T(java.util.Locale).ROOT)")
   public EconomicIndicatorResponse getLatest(String indicator) {
     String normalized = indicator.toLowerCase(Locale.ROOT);
     IndicatorDefinition definition = INDICATORS.get(normalized);

@@ -14,12 +14,12 @@ public class MarketDataService {
     this.marketDataProvider = marketDataProvider;
   }
 
-  @Cacheable(value = "stock-quotes", key = "#ticker")
+  @Cacheable(value = "stock-quotes", key = "#ticker.toUpperCase(T(java.util.Locale).ROOT)")
   public AssetQuoteDTO getQuote(String ticker) {
     return marketDataProvider.getQuote(normalizeTicker(ticker));
   }
 
-  @Cacheable(value = "stock-info", key = "#ticker")
+  @Cacheable(value = "stock-info", key = "#ticker.toUpperCase(T(java.util.Locale).ROOT)")
   public AssetInfoDTO getAssetInfo(String ticker) {
     return marketDataProvider.getAssetInfo(normalizeTicker(ticker));
   }

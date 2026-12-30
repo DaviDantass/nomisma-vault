@@ -89,7 +89,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/health"
+            "url": "{{baseUrl}}/actuator/health"
           }
         }
       ]

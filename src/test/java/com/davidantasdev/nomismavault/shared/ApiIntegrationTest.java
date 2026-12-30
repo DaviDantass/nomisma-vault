@@ -15,11 +15,9 @@ class ApiIntegrationTest extends ApiTestSupport {
   @Test
   void healthEndpointIsPublicAndReportsServiceStatus() throws Exception {
     mockMvc
-        .perform(get("/health"))
+        .perform(get("/actuator/health"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"))
-        .andExpect(jsonPath("$.service").value("NomismaVault"))
-        .andExpect(jsonPath("$.timestamp").exists());
+        .andExpect(jsonPath("$.status").value("UP"));
   }
 
   @Test

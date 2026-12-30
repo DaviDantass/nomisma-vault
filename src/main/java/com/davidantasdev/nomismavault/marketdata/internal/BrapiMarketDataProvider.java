@@ -7,19 +7,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class BrapiMarketDataProvider implements MarketDataProvider {
 
-  private final BrapiClient brapiClient;
+  private static final String PROVIDER = "brapi";
 
-  public BrapiMarketDataProvider(BrapiClient brapiClient) {
+  private final BrapiClient brapiClient;
+  private final ProviderGuard guard;
+
+  public BrapiMarketDataProvider(BrapiClient brapiClient, ProviderGuard guard) {
     this.brapiClient = brapiClient;
+    this.guard = guard;
   }
 
   @Override
   public AssetQuoteDTO getQuote(String ticker) {
-    return brapiClient.fetchAssetQuote(ticker);
+    return guard.call(PROVIDER, () -> brapiClient.fetchAssetQuote(ticker));
   }
 
   @Override
   public AssetInfoDTO getAssetInfo(String ticker) {
-    return brapiClient.fetchAssetInfo(ticker);
+    return guard.call(PROVIDER, () -> brapiClient.fetchAssetInfo(ticker));
   }
 }

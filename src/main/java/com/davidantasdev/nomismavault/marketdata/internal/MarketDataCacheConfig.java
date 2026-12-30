@@ -13,9 +13,20 @@ import org.springframework.context.annotation.Configuration;
 public class MarketDataCacheConfig {
 
   @Bean
-  public CacheManager cacheManager(@Value("${market-data.cache.ttl:PT5M}") Duration ttl) {
+  public CacheManager cacheManager(
+      @Value("${market-data.cache.ttl}") Duration ttl,
+      @Value("${market-data.indicators.cache.ttl}") Duration indicatorsTtl) {
     CaffeineCacheManager cacheManager = new CaffeineCacheManager("stock-quotes", "stock-info");
-    cacheManager.setCaffeine(Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(ttl));
+    cacheManager.setCaffeine(
+        Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(ttl).recordStats());
+    // Published at most once a day, so they can stay cached for longer than quotes.
+    cacheManager.registerCustomCache(
+        "economic-indicators",
+        Caffeine.newBuilder()
+            .maximumSize(100)
+            .expireAfterWrite(indicatorsTtl)
+            .recordStats()
+            .build());
     return cacheManager;
   }
 }

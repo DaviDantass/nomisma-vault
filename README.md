@@ -88,7 +88,8 @@ Após a inicialização:
 
 - API: `http://localhost:8082`
 - Swagger UI: `http://localhost:8082/swagger-ui.html`
-- Health check: `http://localhost:8082/health`
+- Health check: `http://localhost:8082/actuator/health` (falha se o banco cair)
+- Métricas Prometheus, com token de ADMIN: `http://localhost:8082/actuator/prometheus`
 
 Para criar o primeiro administrador, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 12 caracteres) no `.env`. Uma conta já existente nunca é promovida.
 
