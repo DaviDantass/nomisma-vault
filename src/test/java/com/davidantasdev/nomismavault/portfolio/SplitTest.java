@@ -51,6 +51,8 @@ class SplitTest extends ApiTestSupport {
         .andExpect(status().isNoContent());
     assertPosition(first, firstPortfolio, 10, 100);
     assertEquals(0, new BigDecimal("100").compareTo(value("assets", "current_price", assetId)));
+    assertEquals(
+        0, new BigDecimal("120").compareTo(value("price_alerts", "target_price", alertId)));
   }
 
   @Test

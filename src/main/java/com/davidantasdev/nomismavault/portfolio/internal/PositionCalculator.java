@@ -92,7 +92,9 @@ public final class PositionCalculator {
               : cost.multiply(remaining).divide(quantity, MathContext.DECIMAL128);
       onSale.accept(
           new Sale(
-              transaction, netAmount(transaction), Decimals.money(cost.subtract(remainingCost))));
+              transaction,
+              netAmount(transaction),
+              Decimals.money(cost).subtract(Decimals.money(remainingCost))));
       if (remaining.signum() == 0) {
         openedAt = null;
       }

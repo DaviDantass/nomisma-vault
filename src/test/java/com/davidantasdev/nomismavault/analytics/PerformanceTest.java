@@ -53,9 +53,12 @@ class PerformanceTest extends ApiTestSupport {
         "insert into economic_index_values values ('12', '2025-01-01', 10), ('433', '2025-01-01', 5)");
     try {
       jdbcTemplate.update(
-          "insert into price_history (asset_id, price, date) values (?, 12.6, '2025-02-01')",
+          "insert into price_history (asset_id, price, date) values (?, 12.6, '2025-01-31')",
           assetId);
 
+      performance("?to=2025-06-30")
+          .andExpect(jsonPath("$.ipca.coveredUntil").value("2025-01-31"))
+          .andExpect(jsonPath("$.realReturnPercent").value(20.0));
       performance("?to=2025-02-01")
           .andExpect(jsonPath("$.timeWeightedReturnPercent").value(26.0))
           .andExpect(jsonPath("$.cdi.percent").value(10.0))

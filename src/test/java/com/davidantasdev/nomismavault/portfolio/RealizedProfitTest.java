@@ -38,6 +38,35 @@ class RealizedProfitTest extends ApiTestSupport {
   }
 
   @Test
+  void partialSalesAddUpToTheExactCost() throws Exception {
+    trade("BUY", "3", "10", "2026-01-10", "0.01");
+    for (String date : new String[] {"2026-02-10", "2026-02-11", "2026-02-12"}) {
+      trade("SELL", "1", "10", date, "0");
+    }
+
+    realized("")
+        .andExpect(jsonPath("$.cost").value(30.01))
+        .andExpect(jsonPath("$.profit").value(-0.01));
+  }
+
+  @Test
+  void anInvalidHistoryIsReportedWithoutHidingOtherAssets() throws Exception {
+    trade("BUY", "10", "10", "2026-01-10", "0");
+    trade("SELL", "5", "10", "2026-03-01", "0");
+    jdbcTemplate.update(
+        "insert into asset_splits (asset_id, effective_date, old_shares, new_shares) values (?, '2026-02-01', 10, 1)",
+        assetId);
+    assetId = newAsset("10");
+    trade("BUY", "1", "10", "2026-01-10", "0");
+    trade("SELL", "1", "15", "2026-02-10", "0");
+
+    realized("")
+        .andExpect(jsonPath("$.profit").value(5.0))
+        .andExpect(jsonPath("$.assets.length()").value(1))
+        .andExpect(jsonPath("$.invalidAssets.length()").value(1));
+  }
+
+  @Test
   void aBackdatedPurchaseChangesLaterResults() throws Exception {
     trade("BUY", "10", "40", "2026-02-10", "0");
     trade("SELL", "5", "40", "2026-03-10", "0");

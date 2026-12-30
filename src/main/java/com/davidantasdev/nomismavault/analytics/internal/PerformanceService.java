@@ -86,12 +86,14 @@ public class PerformanceService {
         annual.isPresent() ? percent(BigDecimal.valueOf(annual.getAsDouble())) : null,
         annual.isPresent()
             ? null
-            : "Nenhuma taxa anual equilibra os valores investidos e recebidos no período",
+            : "O período é curto demais ou nenhuma taxa anual equilibra os valores investidos e recebidos",
         valuation.estimatedTickers(),
         benchmarks.cdi(from, to).map(PerformanceService::toResponse).orElse(null),
         ipca.map(PerformanceService::toResponse).orElse(null),
-        timeWeighted
-            .flatMap(nominal -> ipca.map(inflation -> realReturn(nominal, inflation.ratio())))
+        ipca.flatMap(
+                inflation ->
+                    Returns.timeWeighted(inPeriod, valueAt, from, inflation.coveredUntil())
+                        .map(nominal -> realReturn(nominal, inflation.ratio())))
             .orElse(null));
   }
 
@@ -132,10 +134,11 @@ public class PerformanceService {
   }
 
   private static BigDecimal total(List<Movement> movements, Predicate<Movement> filter) {
-    return movements.stream()
-        .filter(filter)
-        .map(Movement::amount)
-        .reduce(BigDecimal.ZERO, BigDecimal::add);
+    return Decimals.money(
+        movements.stream()
+            .filter(filter)
+            .map(Movement::amount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add));
   }
 
   private static Benchmark toResponse(Accumulated accumulated) {

@@ -36,6 +36,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
       """
       select transaction from Transaction transaction join fetch transaction.asset
       where transaction.portfolio = :portfolio
+      order by transaction.transactionDate, transaction.id
       """)
   List<Transaction> findAllWithAsset(Portfolio portfolio);
 

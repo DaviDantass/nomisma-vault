@@ -6,9 +6,11 @@ import com.davidantasdev.nomismavault.catalog.Split;
 import com.davidantasdev.nomismavault.portfolio.internal.PositionCalculator.Sale;
 import com.davidantasdev.nomismavault.portfolio.internal.RealizedProfitResponse.AssetResult;
 import com.davidantasdev.nomismavault.portfolio.internal.RealizedProfitResponse.SaleResult;
+import com.davidantasdev.nomismavault.shared.BusinessException;
 import com.davidantasdev.nomismavault.shared.Decimals;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -35,24 +37,24 @@ public class RealizedProfitService {
         transactionRepository.findAllWithAsset(portfolio).stream()
             .collect(Collectors.groupingBy(transaction -> transaction.getAsset().getId()));
     Map<Long, List<Split>> splits = assetCatalog.splitsOf(histories.keySet());
-    List<AssetResult> assets =
-        histories.entrySet().stream()
-            .map(
-                history ->
-                    resultOf(
-                        history.getValue(),
-                        splits.getOrDefault(history.getKey(), List.of()),
-                        from,
-                        to))
-            .filter(result -> !result.sales().isEmpty())
-            .filter(result -> result.closed() || !closedOnly)
-            .sorted(Comparator.comparing(AssetResult::ticker))
-            .toList();
+    List<AssetResult> assets = new ArrayList<>();
+    List<String> invalidAssets = new ArrayList<>();
+    histories.forEach(
+        (assetId, history) -> {
+          try {
+            assets.add(resultOf(history, splits.getOrDefault(assetId, List.of()), from, to));
+          } catch (BusinessException exception) {
+            invalidAssets.add(history.getFirst().getAsset().getTicker());
+          }
+        });
+    assets.removeIf(result -> result.sales().isEmpty() || (closedOnly && !result.closed()));
+    assets.sort(Comparator.comparing(AssetResult::ticker));
     return new RealizedProfitResponse(
         sum(assets, AssetResult::proceeds),
         sum(assets, AssetResult::cost),
         sum(assets, AssetResult::profit),
-        assets);
+        assets,
+        invalidAssets);
   }
 
   private static AssetResult resultOf(

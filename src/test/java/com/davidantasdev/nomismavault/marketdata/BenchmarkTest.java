@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -88,6 +89,20 @@ class BenchmarkTest extends ApiTestSupport {
     assertEquals(
         1,
         jdbcTemplate.queryForObject("select count(*) from economic_index_values", Integer.class));
+  }
+
+  @Test
+  void aFailedChunkIsResumedLater() {
+    when(economicIndicatorProvider.getBetween(eq(CDI), any(), any()))
+        .thenReturn(List.of(value("2019-12-31", "1")))
+        .thenThrow(new MarketDataUnavailableException("down", null))
+        .thenReturn(List.of());
+
+    importer.importMissingValues();
+    importer.importMissingValues();
+
+    verify(economicIndicatorProvider, times(2))
+        .getBetween(CDI, date("2020-01-01"), date("2024-12-31"));
   }
 
   private static EconomicObservation value(String date, String percent) {

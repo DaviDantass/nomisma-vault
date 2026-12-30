@@ -11,7 +11,7 @@ import java.util.Collection;
  * @param estimatedAssets assets valued without a recent market price
  * @param cdi null when the period is not covered
  * @param ipca null when the period is not covered
- * @param realReturnPercent time-weighted return above the published inflation
+ * @param realReturnPercent time-weighted return above inflation, up to {@code ipca.coveredUntil}
  */
 public record PerformanceResponse(
     LocalDate from,
