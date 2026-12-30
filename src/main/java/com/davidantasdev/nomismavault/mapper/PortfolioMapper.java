@@ -3,7 +3,6 @@ package com.davidantasdev.nomismavault.mapper;
 import com.davidantasdev.nomismavault.dto.request.PortfolioRequest;
 import com.davidantasdev.nomismavault.dto.response.PortfolioResponse;
 import com.davidantasdev.nomismavault.entity.Portfolio;
-import java.util.List;
 import org.mapstruct.*;
 
 @Mapper(
@@ -21,8 +20,6 @@ public interface PortfolioMapper {
   @Mapping(target = "transactions", ignore = true)
   @Mapping(target = "snapshots", ignore = true)
   Portfolio toEntity(PortfolioRequest portfolioRequest);
-
-  List<PortfolioResponse> toResponseList(List<Portfolio> portfolioList);
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "user", ignore = true)

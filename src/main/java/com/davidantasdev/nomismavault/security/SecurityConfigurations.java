@@ -19,7 +19,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfigurations {
 
-  private static final String[] CATALOG = {"/assets/**", "/categories/**"};
+  private static final String[] CATALOG = {"/api/v1/assets/**", "/api/v1/categories/**"};
 
   private final SecurityFilter securityFilter;
   private final SecurityErrorHandler securityErrorHandler;
@@ -32,7 +32,7 @@ public class SecurityConfigurations {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/auth/**")
+                auth.requestMatchers("/api/v1/auth/**")
                     .permitAll()
                     .requestMatchers("/", "/health")
                     .permitAll()
@@ -42,14 +42,6 @@ public class SecurityConfigurations {
                     .authenticated()
                     .requestMatchers(CATALOG)
                     .hasRole("ADMIN")
-                    .requestMatchers("/users")
-                    .denyAll()
-                    .requestMatchers(HttpMethod.POST, "/price-history/**")
-                    .denyAll()
-                    .requestMatchers(HttpMethod.PUT, "/price-history/**")
-                    .denyAll()
-                    .requestMatchers(HttpMethod.DELETE, "/price-history/**")
-                    .denyAll()
                     .anyRequest()
                     .authenticated())
         .exceptionHandling(

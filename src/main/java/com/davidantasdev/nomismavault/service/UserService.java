@@ -10,8 +10,6 @@ import com.davidantasdev.nomismavault.mapper.UserMapper;
 import com.davidantasdev.nomismavault.repository.UserRepository;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,19 +28,6 @@ public class UserService {
             .orElseThrow(
                 () -> new ResourceNotFoundException("Usuário não encontrado com ID: " + id));
     return userMapper.toResponse(user);
-  }
-
-  public UserResponse findByEmail(String email) {
-    User user =
-        userRepository
-            .findByEmail(email)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Usuario nao encontrado com email: " + email));
-    return userMapper.toResponse(user);
-  }
-
-  public Page<UserResponse> findAll(Pageable pageable) {
-    return userRepository.findAll(pageable).map(userMapper::toResponse);
   }
 
   @Transactional

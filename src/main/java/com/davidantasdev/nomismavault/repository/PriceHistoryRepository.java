@@ -13,8 +13,6 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, Long
   List<PriceHistory> findByAssetIdAndDateBetweenOrderByDateAsc(
       Long assetId, LocalDate startDate, LocalDate endDate);
 
-  Optional<PriceHistory> findByAssetIdAndDate(Long assetId, LocalDate date);
-
   boolean existsByAssetIdAndDate(Long assetId, LocalDate date);
 
   Optional<PriceHistory> findTopByAssetIdOrderByDateDesc(Long assetId);

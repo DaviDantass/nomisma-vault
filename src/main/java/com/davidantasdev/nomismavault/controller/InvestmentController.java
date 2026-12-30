@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/portfolios/{portfolioId}/investments")
+@RequestMapping("/api/v1/me/portfolios/{portfolioId}/investments")
 @Tag(name = "Investments", description = "Gestão de investimentos e cálculo de P&L em tempo real")
 public class InvestmentController {
 

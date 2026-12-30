@@ -5,7 +5,6 @@ import com.davidantasdev.nomismavault.dto.response.PortfolioResponse;
 import com.davidantasdev.nomismavault.dto.response.PortfolioSummaryResponse;
 import com.davidantasdev.nomismavault.entity.Investment;
 import com.davidantasdev.nomismavault.entity.Portfolio;
-import com.davidantasdev.nomismavault.entity.User;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.PortfolioMapper;
 import com.davidantasdev.nomismavault.repository.InvestmentRepository;
@@ -39,40 +38,18 @@ public class PortfolioService {
   }
 
   public Page<PortfolioResponse> findAllByUser(Long userId, Pageable pageable) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-
-    return portfolioRepository.findAllByUser(user, pageable).map(portfolioMapper::toResponse);
+    return portfolioRepository.findAllByUserId(userId, pageable).map(portfolioMapper::toResponse);
   }
 
   public PortfolioResponse findById(Long userId, Long portfolioId) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-
-    Portfolio portfolio =
-        portfolioRepository
-            .findByIdAndUser(portfolioId, user)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Portfolio não encontrado para este usuário"));
+    Portfolio portfolio = findOwned(userId, portfolioId);
 
     return portfolioMapper.toResponse(portfolio);
   }
 
   @Transactional(readOnly = true)
   public PortfolioSummaryResponse getSummary(Long userId, Long portfolioId) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-    Portfolio portfolio =
-        portfolioRepository
-            .findByIdAndUser(portfolioId, user)
-            .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found for this user"));
+    Portfolio portfolio = findOwned(userId, portfolioId);
 
     List<Investment> investments = investmentRepository.findAllByPortfolio(portfolio);
 
@@ -108,13 +85,8 @@ public class PortfolioService {
 
   @Transactional
   public PortfolioResponse createPortfolio(PortfolioRequest request, Long userId) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-
     Portfolio portfolio = portfolioMapper.toEntity(request);
-    portfolio.setUser(user);
+    portfolio.setUser(userRepository.getReferenceById(userId));
 
     return portfolioMapper.toResponse(portfolioRepository.save(portfolio));
   }
@@ -122,16 +94,7 @@ public class PortfolioService {
   @Transactional
   public PortfolioResponse updatePortfolio(
       Long userId, Long portfolioId, PortfolioRequest request) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-
-    Portfolio portfolio =
-        portfolioRepository
-            .findByIdAndUser(portfolioId, user)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Portfolio não encontrado para este usuário"));
+    Portfolio portfolio = findOwned(userId, portfolioId);
 
     portfolioMapper.updateEntityFromRequest(request, portfolio);
 
@@ -140,17 +103,14 @@ public class PortfolioService {
 
   @Transactional
   public void delete(Long userId, Long portfolioId) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-
-    Portfolio portfolio =
-        portfolioRepository
-            .findByIdAndUser(portfolioId, user)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Portfolio não encontrado para este usuário"));
+    Portfolio portfolio = findOwned(userId, portfolioId);
 
     portfolioRepository.delete(portfolio);
+  }
+
+  private Portfolio findOwned(Long userId, Long portfolioId) {
+    return portfolioRepository
+        .findByIdAndUserId(portfolioId, userId)
+        .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 }

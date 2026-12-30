@@ -14,14 +14,7 @@ public class MarketDataCacheConfig {
 
   @Bean
   public CacheManager cacheManager(@Value("${market-data.cache.ttl:PT5M}") Duration ttl) {
-    CaffeineCacheManager cacheManager =
-        new CaffeineCacheManager(
-            "assets",
-            "assetsByTicker",
-            "assetsByCategory",
-            "allAssets",
-            "stock-quotes",
-            "stock-info");
+    CaffeineCacheManager cacheManager = new CaffeineCacheManager("stock-quotes", "stock-info");
     cacheManager.setCaffeine(Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(ttl));
     return cacheManager;
   }

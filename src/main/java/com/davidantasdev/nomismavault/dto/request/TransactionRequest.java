@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record TransactionRequest(
-    @NotNull(message = "ID do portfólio não pode ser nulo") Long portfolioId,
     @NotNull(message = "ID do ativo não pode ser nulo") Long assetId,
     @NotNull(message = "Tipo de transação não pode ser nulo") TransactionType type,
     @NotNull(message = "Quantidade não pode ser nula")

@@ -14,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/portfolios/{portfolioId}/transactions")
+@RequestMapping("/api/v1/me/portfolios/{portfolioId}/transactions")
 @Tag(name = "Transactions", description = "Histórico de compras e vendas de ativos")
 public class TransactionController {
 

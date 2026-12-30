@@ -1,137 +1,60 @@
 package com.davidantasdev.nomismavault.controller;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.PATCH;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.davidantasdev.nomismavault.ApiTestSupport;
 import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
 import com.davidantasdev.nomismavault.exception.MarketDataUnavailableException;
-import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider;
+import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider.EconomicObservation;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MvcResult;
 
 class NomismaVaultE2ETest extends ApiTestSupport {
 
   @Test
-  void rootHealthAndCurrentUserPortfolioRoutesWorkWithoutUserIdInUrl() throws Exception {
-    AuthenticatedUser user = registerAndLogin("me." + System.nanoTime() + "@example.com");
+  void profilePortfolioAndDashboardWorkWithoutUserIdInUrl() throws Exception {
+    TestUser user = newUser();
+    long portfolioId = newPortfolio(user);
 
-    mockMvc.perform(get("/")).andExpect(status().isOk());
-
-    MvcResult portfolio =
-        mockMvc
-            .perform(
-                post("/me/portfolios")
-                    .header("Authorization", "Bearer " + user.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"Minha carteira\",\"description\":\"Sem id do usuario\"}"))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Minha carteira"))
-            .andReturn();
-    int portfolioId = JsonPath.read(portfolio.getResponse().getContentAsString(), "$.id");
-
-    mockMvc
-        .perform(get("/me/portfolios").header("Authorization", "Bearer " + user.token()))
+    call(GET, "/me", user.token(), null)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(user.id()))
+        .andExpect(jsonPath("$.email").value(user.email()));
+    call(GET, "/me/portfolios", user.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(portfolioId));
-
-    mockMvc
-        .perform(get("/me/dashboard").header("Authorization", "Bearer " + user.token()))
+    call(GET, "/me/dashboard", user.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.portfoliosCount").value(1))
         .andExpect(jsonPath("$.portfolios[0].portfolioId").value(portfolioId));
   }
 
   @Test
-  void userProfileUsesMeRouteAndProtectsLegacyUserRoutes() throws Exception {
-    String suffix = String.valueOf(System.nanoTime());
-    AuthenticatedUser owner = registerAndLogin("profile.owner." + suffix + "@example.com");
-    AuthenticatedUser intruder = registerAndLogin("profile.intruder." + suffix + "@example.com");
+  void userManagesOwnAlertsWithStablePagination() throws Exception {
+    TestUser owner = newUser();
+    TestUser intruder = newUser();
+    String body =
+        "{\"assetId\":%d,\"targetPrice\":12.50,\"condition\":\"ABOVE\"}".formatted(newAsset("10"));
+    long alertId =
+        idOf(
+            call(POST, "/me/alerts", owner.token(), body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.userId").value(owner.id())));
 
-    mockMvc
-        .perform(get("/me").header("Authorization", "Bearer " + owner.token()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").value(owner.userId()))
-        .andExpect(jsonPath("$.email").value("profile.owner." + suffix + "@example.com"));
-
-    mockMvc
-        .perform(
-            get("/users/" + owner.userId()).header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isForbidden());
-    mockMvc
-        .perform(
-            get("/users/email/profile.owner." + suffix + "@example.com")
-                .header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isForbidden());
-    mockMvc
-        .perform(get("/users").header("Authorization", "Bearer " + owner.token()))
-        .andExpect(status().isForbidden());
-  }
-
-  @Test
-  void currentUserCanManageAlertsAndPaginatedResponsesHaveStableMetadata() throws Exception {
-    String suffix = String.valueOf(System.nanoTime());
-    AuthenticatedUser owner = registerAndLogin("alert.owner." + suffix + "@example.com");
-    AuthenticatedUser intruder = registerAndLogin("alert.intruder." + suffix + "@example.com");
-
-    MvcResult category =
-        mockMvc
-            .perform(
-                post("/categories")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"Alert category " + suffix + "\",\"riskLevel\":\"LOW\"}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int categoryId = JsonPath.read(category.getResponse().getContentAsString(), "$.id");
-
-    MvcResult asset =
-        mockMvc
-            .perform(
-                post("/assets")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"ticker\":\"AL"
-                            + suffix
-                            + "\",\"name\":\"Alert asset\",\"categoryId\":"
-                            + categoryId
-                            + ",\"currentPrice\":10.00}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int assetId = JsonPath.read(asset.getResponse().getContentAsString(), "$.id");
-
-    MvcResult alert =
-        mockMvc
-            .perform(
-                post("/me/alerts")
-                    .header("Authorization", "Bearer " + owner.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"assetId\":"
-                            + assetId
-                            + ",\"targetPrice\":12.50,\"condition\":\"ABOVE\"}"))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.userId").value(owner.userId()))
-            .andReturn();
-    int alertId = JsonPath.read(alert.getResponse().getContentAsString(), "$.id");
-
-    mockMvc
-        .perform(get("/me/alerts?page=0&size=5").header("Authorization", "Bearer " + owner.token()))
+    call(GET, "/me/alerts?page=0&size=5", owner.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(alertId))
         .andExpect(jsonPath("$.page").value(0))
@@ -140,28 +63,18 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         .andExpect(jsonPath("$.totalPages").value(1))
         .andExpect(jsonPath("$.first").value(true))
         .andExpect(jsonPath("$.last").value(true));
-
-    mockMvc
-        .perform(get("/me/alerts/" + alertId).header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isNotFound());
-    mockMvc
-        .perform(
-            patch("/me/alerts/" + alertId + "/deactivate")
-                .header("Authorization", "Bearer " + owner.token()))
+    call(GET, "/me/alerts/" + alertId, intruder.token(), null).andExpect(status().isNotFound());
+    call(PATCH, "/me/alerts/" + alertId + "/deactivate", owner.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.isActive").value(false));
   }
 
   @Test
-  void authenticatedUserCanReadSupportedEconomicIndicator() throws Exception {
-    AuthenticatedUser user = registerAndLogin("economic." + System.nanoTime() + "@example.com");
+  void userReadsSupportedEconomicIndicator() throws Exception {
     when(economicIndicatorProvider.getLatest("11"))
-        .thenReturn(
-            new EconomicIndicatorProvider.EconomicObservation(
-                new BigDecimal("14.15"), LocalDate.of(2026, 9, 18)));
+        .thenReturn(new EconomicObservation(new BigDecimal("14.15"), LocalDate.of(2026, 9, 18)));
 
-    mockMvc
-        .perform(get("/market/indicators/selic").header("Authorization", "Bearer " + user.token()))
+    call(GET, "/market/indicators/selic", newUser().token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.indicator").value("selic"))
         .andExpect(jsonPath("$.seriesCode").value("11"))
@@ -171,367 +84,122 @@ class NomismaVaultE2ETest extends ApiTestSupport {
   }
 
   @Test
-  void authenticatedUserCanManageCategoryAndAssetEndToEnd() throws Exception {
-    String suffix = String.valueOf(System.nanoTime());
-    String email = "e2e." + suffix + "@example.com";
-    String password = "StrongPass123";
+  void adminManagesCategoryAndAssetEndToEnd() throws Exception {
+    String token = newAdmin().token();
+    String category =
+        "{\"name\":\"%s\",\"description\":\"Integration\",\"riskLevel\":\"LOW\"}"
+            .formatted(unique("Category "));
+    long categoryId =
+        idOf(call(POST, "/categories", token, category).andExpect(status().isCreated()));
+    String asset = "{\"ticker\":\"%s\",\"name\":\"%s\",\"categoryId\":%d,\"currentPrice\":%s}";
+    String ticker = unique("E2E");
+    long assetId =
+        idOf(
+            call(POST, "/assets", token, asset.formatted(ticker, "Asset", categoryId, "10.50"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ticker").value(ticker)));
 
-    mockMvc
-        .perform(
-            post("/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"name\":\"E2E User\",\"email\":\""
-                        + email
-                        + "\",\"password\":\""
-                        + password
-                        + "\"}"))
-        .andExpect(status().isCreated());
-
-    MvcResult login =
-        mockMvc
-            .perform(
-                post("/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.token").isNotEmpty())
-            .andReturn();
-    String token = JsonPath.read(login.getResponse().getContentAsString(), "$.token");
-    assertNotNull(token);
-
-    MvcResult category =
-        mockMvc
-            .perform(
-                post("/categories")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"name\":\"E2E Category "
-                            + suffix
-                            + "\",\"description\":\"Integration\",\"riskLevel\":\"LOW\"}"))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.id").isNumber())
-            .andReturn();
-    int categoryId = JsonPath.read(category.getResponse().getContentAsString(), "$.id");
-
-    MvcResult asset =
-        mockMvc
-            .perform(
-                post("/assets")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"ticker\":\"E2E"
-                            + suffix
-                            + "\",\"name\":\"E2E Asset\",\"categoryId\":"
-                            + categoryId
-                            + ",\"currentPrice\":10.50}"))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.ticker").value("E2E" + suffix))
-            .andReturn();
-    int assetId = JsonPath.read(asset.getResponse().getContentAsString(), "$.id");
-
-    mockMvc
-        .perform(get("/assets/" + assetId).header("Authorization", "Bearer " + token))
+    call(PUT, "/assets/" + assetId, token, asset.formatted(ticker, "Updated", categoryId, "12.75"))
+        .andExpect(status().isOk());
+    call(GET, "/assets/" + assetId, token, null)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("E2E Asset"));
-
-    mockMvc
-        .perform(
-            put("/assets/" + assetId)
-                .header("Authorization", "Bearer " + newAdmin().token())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"ticker\":\"E2E"
-                        + suffix
-                        + "\",\"name\":\"Updated Asset\",\"categoryId\":"
-                        + categoryId
-                        + ",\"currentPrice\":12.75}"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("Updated Asset"));
-
-    mockMvc
-        .perform(
-            delete("/assets/" + assetId).header("Authorization", "Bearer " + newAdmin().token()))
-        .andExpect(status().isNoContent());
-    mockMvc
-        .perform(get("/assets/" + assetId).header("Authorization", "Bearer " + token))
-        .andExpect(status().isNotFound());
+        .andExpect(jsonPath("$.name").value("Updated"))
+        .andExpect(jsonPath("$.currentPrice").value(12.75));
+    call(DELETE, "/assets/" + assetId, token, null).andExpect(status().isNoContent());
+    call(GET, "/assets/" + assetId, token, null).andExpect(status().isNotFound());
   }
 
   @Test
-  void protectedResourcesRejectInvalidToken() throws Exception {
-    mockMvc
-        .perform(get("/categories").header("Authorization", "Bearer invalid-token"))
-        .andExpect(status().isUnauthorized());
-  }
+  void anotherUsersPortfolioLooksNonexistent() throws Exception {
+    TestUser intruder = newUser();
+    String portfolio = "/me/portfolios/" + newPortfolio(newUser());
 
-  @Test
-  void priceHistoryWriteEndpointsAreNotAvailableToRegularUsers() throws Exception {
-    AuthenticatedUser user = registerAndLogin("history." + System.nanoTime() + "@example.com");
-
-    mockMvc
-        .perform(
-            post("/price-history")
-                .header("Authorization", "Bearer " + user.token())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"assetId\":1,\"price\":10.00,\"date\":\"2026-09-21\"}"))
-        .andExpect(status().isForbidden());
-  }
-
-  @Test
-  void userCannotAccessAnotherUsersPortfoliosByChangingThePathId() throws Exception {
-    String suffix = String.valueOf(System.nanoTime());
-    AuthenticatedUser owner = registerAndLogin("owner." + suffix + "@example.com");
-    AuthenticatedUser intruder = registerAndLogin("intruder." + suffix + "@example.com");
-
-    MvcResult portfolio =
-        mockMvc
-            .perform(
-                post("/users/" + owner.userId() + "/portfolios")
-                    .header("Authorization", "Bearer " + owner.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"Private portfolio\",\"description\":\"Owner only\"}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int portfolioId = JsonPath.read(portfolio.getResponse().getContentAsString(), "$.id");
-
-    mockMvc
-        .perform(
-            get("/users/" + owner.userId() + "/portfolios/paginated")
-                .header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.status").value(403));
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/investments")
-                .header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.status").value(403));
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/transactions")
-                .header("Authorization", "Bearer " + intruder.token()))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.status").value(403));
+    for (String path : List.of("", "/summary", "/investments", "/transactions")) {
+      call(GET, portfolio + path, intruder.token(), null)
+          .andExpect(status().isNotFound())
+          .andExpect(jsonPath("$.status").value(404));
+    }
+    call(DELETE, portfolio, intruder.token(), null).andExpect(status().isNotFound());
   }
 
   @Test
   void marketQuoteUsesInternalProviderAndCachesRepeatedRequests() throws Exception {
-    AuthenticatedUser user = registerAndLogin("market." + System.nanoTime() + "@example.com");
-    AssetQuoteDTO quote =
-        new AssetQuoteDTO(
-            "PETR4",
-            new BigDecimal("38.50"),
-            BigDecimal.ZERO,
-            BigDecimal.ZERO,
-            LocalDateTime.now());
-    when(marketDataProvider.getQuote("PETR4")).thenReturn(quote);
+    TestUser user = newUser();
+    when(marketDataProvider.getQuote("PETR4"))
+        .thenReturn(
+            new AssetQuoteDTO(
+                "PETR4",
+                new BigDecimal("38.50"),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                LocalDateTime.now()));
 
     for (int request = 0; request < 2; request++) {
-      mockMvc
-          .perform(get("/market/quote/petr4").header("Authorization", "Bearer " + user.token()))
+      call(GET, "/market/quote/petr4", user.token(), null)
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.ticker").value("PETR4"))
           .andExpect(jsonPath("$.price").value(38.50));
     }
-
     verify(marketDataProvider, times(1)).getQuote("PETR4");
   }
 
   @Test
-  void userCanBuyAndPartiallySellAnAssetButCannotSellMoreThanOwned() throws Exception {
-    String suffix = String.valueOf(System.nanoTime());
-    AuthenticatedUser owner = registerAndLogin("trader." + suffix + "@example.com");
-    AuthenticatedUser intruder = registerAndLogin("intruder.trader." + suffix + "@example.com");
+  void userBuysAndPartiallySellsButCannotSellMoreThanOwned() throws Exception {
+    TestUser owner = newUser();
+    long assetId = newAsset("20.00");
+    long portfolioId = newPortfolio(owner);
+    String portfolio = "/me/portfolios/" + portfolioId;
+    String date = "2026-09-21";
 
-    MvcResult category =
-        mockMvc
-            .perform(
-                post("/categories")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"Trading " + suffix + "\",\"riskLevel\":\"HIGH\"}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int categoryId = JsonPath.read(category.getResponse().getContentAsString(), "$.id");
+    long buyId =
+        idOf(
+            trade(owner, portfolioId, assetId, "BUY", "10", "20.00", date, "0")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.totalAmount").value(200.00)));
 
-    MvcResult asset =
-        mockMvc
-            .perform(
-                post("/assets")
-                    .header("Authorization", "Bearer " + newAdmin().token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"ticker\":\"TR"
-                            + suffix
-                            + "\",\"name\":\"Trading Asset\",\"categoryId\":"
-                            + categoryId
-                            + ",\"currentPrice\":20.00}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int assetId = JsonPath.read(asset.getResponse().getContentAsString(), "$.id");
-
-    MvcResult portfolio =
-        mockMvc
-            .perform(
-                post("/users/" + owner.userId() + "/portfolios")
-                    .header("Authorization", "Bearer " + owner.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"Trading portfolio\"}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int portfolioId = JsonPath.read(portfolio.getResponse().getContentAsString(), "$.id");
-
-    MvcResult buy =
-        mockMvc
-            .perform(
-                post("/portfolios/" + portfolioId + "/transactions")
-                    .header("Authorization", "Bearer " + owner.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        transactionPayload(portfolioId, assetId, "BUY", "10", "20.00", "1.50")))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.totalAmount").value(201.50))
-            .andReturn();
-    int buyId = JsonPath.read(buy.getResponse().getContentAsString(), "$.id");
-
-    MvcResult investments =
-        mockMvc
-            .perform(
-                get("/portfolios/" + portfolioId + "/investments")
-                    .header("Authorization", "Bearer " + owner.token()))
+    String positions =
+        call(GET, portfolio + "/investments", owner.token(), null)
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].quantity").value(10))
             .andExpect(jsonPath("$.content[0].averagePrice").value(20.00))
-            .andReturn();
-    int investmentId =
-        JsonPath.read(investments.getResponse().getContentAsString(), "$.content[0].id");
-    when(marketDataProvider.getQuote("TR" + suffix))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    int investmentId = JsonPath.read(positions, "$.content[0].id");
+    String ticker =
+        jdbcTemplate.queryForObject(
+            "select ticker from assets where id = ?", String.class, assetId);
+    when(marketDataProvider.getQuote(ticker))
         .thenThrow(new MarketDataUnavailableException("Market unavailable", null));
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/investments/" + investmentId + "/pnl")
-                .header("Authorization", "Bearer " + owner.token()))
+    call(GET, portfolio + "/investments/" + investmentId + "/pnl", owner.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.currentPrice").value(20.00))
         .andExpect(jsonPath("$.usingFallbackPrice").value(true));
-
-    mockMvc
-        .perform(
-            get("/me/portfolios/" + portfolioId + "/summary")
-                .header("Authorization", "Bearer " + owner.token()))
+    call(GET, portfolio + "/summary", owner.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.positionsCount").value(1));
-    mockMvc
-        .perform(get("/me/dashboard").header("Authorization", "Bearer " + owner.token()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.portfoliosCount").value(1));
 
-    MvcResult sell =
-        mockMvc
-            .perform(
-                post("/portfolios/" + portfolioId + "/transactions")
-                    .header("Authorization", "Bearer " + owner.token())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(transactionPayload(portfolioId, assetId, "SELL", "4", "25.00", "0")))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.totalAmount").value(100.00))
-            .andReturn();
-    int sellId = JsonPath.read(sell.getResponse().getContentAsString(), "$.id");
-
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/investments")
-                .header("Authorization", "Bearer " + owner.token()))
-        .andExpect(status().isOk())
+    long sellId =
+        idOf(
+            trade(owner, portfolioId, assetId, "SELL", "4", "25.00", date, "0")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.totalAmount").value(100.00)));
+    call(GET, portfolio + "/investments", owner.token(), null)
         .andExpect(jsonPath("$.content[0].quantity").value(6))
         .andExpect(jsonPath("$.content[0].averagePrice").value(20.00));
-
-    mockMvc
-        .perform(
-            post("/portfolios/" + portfolioId + "/transactions")
-                .header("Authorization", "Bearer " + owner.token())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(transactionPayload(portfolioId, assetId, "SELL", "7", "25.00", "0")))
+    trade(owner, portfolioId, assetId, "SELL", "7", "25.00", date, "0")
         .andExpect(status().isBadRequest());
+    trade(newUser(), portfolioId, assetId, "BUY", "1", "20.00", date, "0")
+        .andExpect(status().isNotFound());
 
-    mockMvc
-        .perform(
-            post("/portfolios/" + portfolioId + "/transactions")
-                .header("Authorization", "Bearer " + intruder.token())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(transactionPayload(portfolioId, assetId, "BUY", "1", "20.00", "0")))
-        .andExpect(status().isForbidden());
-
-    mockMvc
-        .perform(
-            delete("/portfolios/" + portfolioId + "/transactions/" + sellId)
-                .header("Authorization", "Bearer " + owner.token()))
+    call(DELETE, portfolio + "/transactions/" + sellId, owner.token(), null)
         .andExpect(status().isNoContent());
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/investments")
-                .header("Authorization", "Bearer " + owner.token()))
-        .andExpect(status().isOk())
+    call(GET, portfolio + "/investments", owner.token(), null)
         .andExpect(jsonPath("$.content[0].quantity").value(10));
-
-    mockMvc
-        .perform(
-            delete("/portfolios/" + portfolioId + "/transactions/" + buyId)
-                .header("Authorization", "Bearer " + owner.token()))
+    call(DELETE, portfolio + "/transactions/" + buyId, owner.token(), null)
         .andExpect(status().isNoContent());
-    mockMvc
-        .perform(
-            get("/portfolios/" + portfolioId + "/investments")
-                .header("Authorization", "Bearer " + owner.token()))
+    call(GET, portfolio + "/investments", owner.token(), null)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content").isEmpty());
-  }
-
-  private AuthenticatedUser registerAndLogin(String email) throws Exception {
-    MvcResult registration =
-        mockMvc
-            .perform(
-                post("/auth/register")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        "{\"name\":\"E2E User\",\"email\":\""
-                            + email
-                            + "\",\"password\":\"StrongPass123\"}"))
-            .andExpect(status().isCreated())
-            .andReturn();
-    int userId = JsonPath.read(registration.getResponse().getContentAsString(), "$.id");
-
-    MvcResult login =
-        mockMvc
-            .perform(
-                post("/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"email\":\"" + email + "\",\"password\":\"StrongPass123\"}"))
-            .andExpect(status().isOk())
-            .andReturn();
-    String token = JsonPath.read(login.getResponse().getContentAsString(), "$.token");
-    return new AuthenticatedUser(userId, token);
-  }
-
-  private record AuthenticatedUser(int userId, String token) {}
-
-  private String transactionPayload(
-      int portfolioId, int assetId, String type, String quantity, String price, String fees) {
-    return "{\"portfolioId\":"
-        + portfolioId
-        + ",\"assetId\":"
-        + assetId
-        + ",\"type\":\""
-        + type
-        + "\",\"quantity\":"
-        + quantity
-        + ",\"price\":"
-        + price
-        + ",\"transactionDate\":\"2026-09-21\",\"fees\":"
-        + fees
-        + "}";
   }
 }

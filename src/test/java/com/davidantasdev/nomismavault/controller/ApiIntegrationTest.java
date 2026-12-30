@@ -24,14 +24,14 @@ class ApiIntegrationTest extends ApiTestSupport {
 
   @Test
   void protectedEndpointRejectsAnonymousRequest() throws Exception {
-    mockMvc.perform(get("/users/1/portfolios/paginated")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/me/portfolios")).andExpect(status().isUnauthorized());
   }
 
   @Test
   void registrationRejectsInvalidPayload() throws Exception {
     mockMvc
         .perform(
-            post("/auth/register")
+            post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -46,7 +46,7 @@ class ApiIntegrationTest extends ApiTestSupport {
   void registrationCreatesUserAndDoesNotExposePassword() throws Exception {
     mockMvc
         .perform(
-            post("/auth/register")
+            post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -63,7 +63,7 @@ class ApiIntegrationTest extends ApiTestSupport {
   void loginWithValidCredentialsReturnsJwt() throws Exception {
     mockMvc
         .perform(
-            post("/auth/register")
+            post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -73,7 +73,7 @@ class ApiIntegrationTest extends ApiTestSupport {
 
     mockMvc
         .perform(
-            post("/auth/login")
+            post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """

@@ -178,7 +178,6 @@ class TransactionServiceTest {
   private TransactionRequest request(
       TransactionType type, String quantity, String price, String fees) {
     return new TransactionRequest(
-        1L,
         10L,
         type,
         new BigDecimal(quantity),

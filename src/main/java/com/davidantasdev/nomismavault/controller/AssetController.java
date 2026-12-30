@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/assets")
+@RequestMapping("/api/v1/assets")
 @Tag(name = "Assets", description = "Cadastro de ativos (ações, FIIs, cripto, renda fixa)")
 public class AssetController {
 

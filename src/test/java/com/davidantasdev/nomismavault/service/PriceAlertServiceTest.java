@@ -40,7 +40,7 @@ class PriceAlertServiceTest {
     Asset asset = new Asset();
     PriceAlert alert = new PriceAlert();
     PriceAlertRequest request =
-        new PriceAlertRequest(1L, 2L, new BigDecimal("30.00"), AlertCondition.ABOVE);
+        new PriceAlertRequest(2L, new BigDecimal("30.00"), AlertCondition.ABOVE);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
     when(assetRepository.findById(2L)).thenReturn(Optional.of(asset));

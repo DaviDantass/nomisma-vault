@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/market")
+@RequestMapping("/api/v1/market")
 @RequiredArgsConstructor
 @Tag(name = "Market", description = "Cotações atuais obtidas pela Brapi")
 public class MarketController {

@@ -32,14 +32,6 @@ public class InvestmentCategoryService {
     return categoryMapper.toResponse(category);
   }
 
-  public InvestmentCategoryResponse findByName(String name) {
-    InvestmentCategory category =
-        categoryRepository
-            .findByName(name)
-            .orElseThrow(() -> new ResourceNotFoundException("Category not found " + name));
-    return categoryMapper.toResponse(category);
-  }
-
   @Transactional
   public InvestmentCategoryResponse create(InvestmentCategoryRequest request) {
     if (categoryRepository.existsByName(request.name())) {

@@ -19,14 +19,11 @@ public class PortfolioAccessService {
     this.authenticatedUserProvider = authenticatedUserProvider;
   }
 
+  /** Carteira alheia responde como inexistente, para não revelar que o id é válido. */
   @Transactional(readOnly = true)
   public Portfolio getOwnedPortfolio(Long portfolioId) {
-    Portfolio portfolio =
-        portfolioRepository
-            .findById(portfolioId)
-            .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found"));
-
-    authenticatedUserProvider.validateOwnership(portfolio.getUser().getId());
-    return portfolio;
+    return portfolioRepository
+        .findByIdAndUserId(portfolioId, authenticatedUserProvider.getCurrentUserId())
+        .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 }

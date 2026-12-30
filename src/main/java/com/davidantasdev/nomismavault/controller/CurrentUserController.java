@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Perfil do usuário autenticado, sem ids expostos na URL. */
 @RestController
-@RequestMapping("/me")
+@RequestMapping("/api/v1/me")
 @RequiredArgsConstructor
 @Tag(name = "Meu perfil", description = "Dados do usuário autenticado")
 public class CurrentUserController {

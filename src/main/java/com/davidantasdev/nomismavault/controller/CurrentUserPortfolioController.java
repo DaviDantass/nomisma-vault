@@ -21,14 +21,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Endpoints de carteira do usuario autenticado.
- *
- * <p>Evita expor o identificador do usuario na URL para as telas comuns. As rotas {@code
- * /users/{userId}/portfolios} permanecem disponiveis para compatibilidade.
- */
+/** Carteiras do usuário autenticado; o id do usuário nunca vem na URL. */
 @RestController
-@RequestMapping("/me/portfolios")
+@RequestMapping("/api/v1/me/portfolios")
 @RequiredArgsConstructor
 @Tag(name = "Minha carteira", description = "Carteiras do usuario autenticado")
 public class CurrentUserPortfolioController {

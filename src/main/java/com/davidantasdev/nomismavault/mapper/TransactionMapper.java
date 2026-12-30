@@ -3,7 +3,6 @@ package com.davidantasdev.nomismavault.mapper;
 import com.davidantasdev.nomismavault.dto.request.TransactionRequest;
 import com.davidantasdev.nomismavault.dto.response.TransactionResponse;
 import com.davidantasdev.nomismavault.entity.Transaction;
-import java.util.List;
 import org.mapstruct.*;
 
 @Mapper(componentModel = "spring")
@@ -19,6 +18,4 @@ public interface TransactionMapper {
   @Mapping(target = "totalAmount", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   Transaction toEntity(TransactionRequest request);
-
-  List<TransactionResponse> toResponseList(List<Transaction> transactions);
 }

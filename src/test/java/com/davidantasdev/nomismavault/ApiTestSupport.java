@@ -48,10 +48,10 @@ public abstract class ApiTestSupport extends PostgresIntegrationTest {
     return prefix + System.nanoTime();
   }
 
-  /** Sends a request; token and body may be null. */
+  /** Sends a request to a path under {@code /api/v1}; token and body may be null. */
   protected ResultActions call(HttpMethod method, String path, String token, String body)
       throws Exception {
-    var request = MockMvcRequestBuilders.request(method, path);
+    var request = MockMvcRequestBuilders.request(method, "/api/v1" + path);
     if (token != null) {
       request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
     }
@@ -90,12 +90,12 @@ public abstract class ApiTestSupport extends PostgresIntegrationTest {
       throws Exception {
     String body =
         """
-        {"portfolioId":%d,"assetId":%d,"type":"%s","quantity":%s,"price":%s,
+        {"assetId":%d,"type":"%s","quantity":%s,"price":%s,
          "transactionDate":"%s","fees":%s}
         """
-            .formatted(portfolioId, assetId, type, quantity, price, date, fees);
+            .formatted(assetId, type, quantity, price, date, fees);
     return call(
-        HttpMethod.POST, "/portfolios/" + portfolioId + "/transactions", user.token(), body);
+        HttpMethod.POST, "/me/portfolios/" + portfolioId + "/transactions", user.token(), body);
   }
 
   private TestUser createUser(Role role) {

@@ -3,7 +3,6 @@ package com.davidantasdev.nomismavault.mapper;
 import com.davidantasdev.nomismavault.dto.request.PriceAlertRequest;
 import com.davidantasdev.nomismavault.dto.response.PriceAlertResponse;
 import com.davidantasdev.nomismavault.entity.PriceAlert;
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -20,6 +19,4 @@ public interface PriceAlertMapper {
   @Mapping(target = "triggeredAt", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   PriceAlert toEntity(PriceAlertRequest request);
-
-  List<PriceAlertResponse> toResponseList(List<PriceAlert> priceAlerts);
 }

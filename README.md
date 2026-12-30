@@ -34,9 +34,10 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Cadastro, login e perfil próprio com JWT e BCrypt.
 - Carteiras, ativos, categorias, compras e vendas com taxas.
 - Atualização transacional de quantidade e preço médio, com bloqueio de venda acima do saldo.
-- Dashboard em `/me/dashboard` com patrimônio, P&L, carteiras e alertas ativos.
+- Dashboard em `/api/v1/me/dashboard` com patrimônio, P&L, carteiras e alertas ativos.
 - Alertas de preço e snapshots diários de patrimônio e de cotações observadas.
-- Isolamento de dados por usuário, inclusive nas rotas legadas com `userId`.
+- Isolamento por usuário: o id vem do token, e a carteira de outra pessoa responde 404.
+- Papéis USER e ADMIN: somente ADMIN altera ativos e categorias, que são compartilhados.
 - Paginação com contrato estável e respostas de erro padronizadas.
 - Cotações Brapi com cache, timeout, fallback e tratamento de indisponibilidade, limite e ativo não encontrado.
 - Indicadores SELIC e IPCA pelo Banco Central (SGS).
@@ -88,6 +89,8 @@ Após a inicialização:
 - Swagger UI: `http://localhost:8082/swagger-ui.html`
 - Health check: `http://localhost:8082/health`
 
+Para criar o primeiro administrador, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 12 caracteres) no `.env`. Uma conta já existente nunca é promovida.
+
 Em produção, configure `SPRING_PROFILES_ACTIVE=prod` e um `JWT_SECRET` com pelo menos 32 caracteres. O projeto rejeita o segredo padrão nesse perfil.
 
 ## 📚 Documentação da API
@@ -96,11 +99,11 @@ Com a aplicação em execução, o Swagger UI apresenta os contratos e permite t
 
 O fluxo principal é:
 
-1. `POST /auth/register` e `POST /auth/login`.
+1. `POST /api/v1/auth/register` e `POST /api/v1/auth/login`.
 2. Configure `Authorization: Bearer <token>`.
-3. Crie uma carteira em `POST /me/portfolios`.
-4. Cadastre categoria e ativo; registre compras ou vendas em `/portfolios/{portfolioId}/transactions`.
-5. Consulte `GET /me/dashboard` e gerencie alertas em `/me/alerts`.
+3. Crie uma carteira em `POST /api/v1/me/portfolios`.
+4. Como ADMIN, cadastre categoria e ativo; como usuário, registre compras ou vendas em `/api/v1/me/portfolios/{portfolioId}/transactions`.
+5. Consulte `GET /api/v1/me/dashboard` e gerencie alertas em `/api/v1/me/alerts`.
 
 Para uma apresentação guiada, importe [a coleção Postman](postman/NomismaVault-me.postman_collection.json) e siga o [roteiro de demonstração](docs/DEMO.md).
 

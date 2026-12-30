@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/categories")
+@RequestMapping("/api/v1/categories")
 @Tag(name = "Categories", description = "Categorias de investimento (Ações, FIIs, Cripto, etc)")
 public class InvestmentCategoryController {
 
@@ -30,12 +30,6 @@ public class InvestmentCategoryController {
   public ResponseEntity<InvestmentCategoryResponse> findCategoryById(@PathVariable Long id) {
 
     return ResponseEntity.ok(categoryService.findById(id));
-  }
-
-  @GetMapping("/name/{name}")
-  public ResponseEntity<InvestmentCategoryResponse> findCategoryByName(@PathVariable String name) {
-
-    return ResponseEntity.ok(categoryService.findByName(name));
   }
 
   @PostMapping

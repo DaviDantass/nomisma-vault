@@ -1,6 +1,5 @@
 package com.davidantasdev.nomismavault.controller;
 
-import com.davidantasdev.nomismavault.dto.request.CurrentUserPriceAlertRequest;
 import com.davidantasdev.nomismavault.dto.request.PriceAlertRequest;
 import com.davidantasdev.nomismavault.dto.response.PageResponse;
 import com.davidantasdev.nomismavault.dto.response.PriceAlertResponse;
@@ -25,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Alertas de preço pertencentes ao usuário autenticado. */
 @RestController
-@RequestMapping("/me/alerts")
+@RequestMapping("/api/v1/me/alerts")
 @RequiredArgsConstructor
 @Tag(name = "Meus alertas", description = "Alertas de preço do usuário autenticado")
 public class CurrentUserPriceAlertController {
@@ -51,14 +50,9 @@ public class CurrentUserPriceAlertController {
   }
 
   @PostMapping
-  public ResponseEntity<PriceAlertResponse> create(
-      @Valid @RequestBody CurrentUserPriceAlertRequest request) {
-    Long userId = currentUserId();
-    PriceAlertRequest serviceRequest =
-        new PriceAlertRequest(
-            userId, request.assetId(), request.targetPrice(), request.condition());
+  public ResponseEntity<PriceAlertResponse> create(@Valid @RequestBody PriceAlertRequest request) {
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(priceAlertService.create(userId, serviceRequest));
+        .body(priceAlertService.create(currentUserId(), request));
   }
 
   @PatchMapping("/{alertId}/deactivate")
