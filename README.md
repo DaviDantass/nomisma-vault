@@ -35,7 +35,8 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Carteiras, ativos, categorias, compras e vendas com taxas.
 - Posição recalculada por data a partir das transações: compras retroativas, taxas e escritas simultâneas dão o mesmo resultado.
 - Dashboard em `/api/v1/me/dashboard` com patrimônio, P&L, carteiras e alertas ativos.
-- Alertas de preço e snapshots diários de patrimônio e de cotações observadas.
+- Alertas de preço avaliados a cada cotação registrada, histórico diário de preços e snapshots de patrimônio.
+- Consultas automáticas dimensionadas para o plano gratuito da Brapi, com horários e limites configuráveis.
 - Isolamento por usuário: o id vem do token, e a carteira de outra pessoa responde 404.
 - Papéis USER e ADMIN: somente ADMIN altera ativos e categorias, que são compartilhados.
 - Paginação com contrato estável e erros no padrão `ProblemDetail` (RFC 9457).

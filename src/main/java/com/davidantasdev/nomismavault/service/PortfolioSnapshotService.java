@@ -5,6 +5,7 @@ import com.davidantasdev.nomismavault.entity.Portfolio;
 import com.davidantasdev.nomismavault.entity.PortfolioSnapshot;
 import com.davidantasdev.nomismavault.repository.PortfolioRepository;
 import com.davidantasdev.nomismavault.repository.PortfolioSnapshotRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,10 +18,11 @@ public class PortfolioSnapshotService {
   private final PortfolioRepository portfolioRepository;
   private final PortfolioSnapshotRepository snapshotRepository;
   private final PortfolioService portfolioService;
+  private final Clock clock;
 
   @Transactional
   public void captureDailySnapshots() {
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(clock);
     for (Portfolio portfolio : portfolioRepository.findAllActive()) {
       if (snapshotRepository.existsByPortfolioAndSnapshotDate(portfolio, today)) continue;
       PortfolioSummaryResponse summary =

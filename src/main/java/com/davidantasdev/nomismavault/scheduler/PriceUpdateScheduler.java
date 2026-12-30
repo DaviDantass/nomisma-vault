@@ -1,60 +1,49 @@
 package com.davidantasdev.nomismavault.scheduler;
 
-import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
+import com.davidantasdev.nomismavault.config.ClockConfig;
 import com.davidantasdev.nomismavault.entity.Asset;
-import com.davidantasdev.nomismavault.entity.PriceHistory;
-import com.davidantasdev.nomismavault.marketdata.MarketDataService;
-import com.davidantasdev.nomismavault.repository.AssetRepository;
 import com.davidantasdev.nomismavault.repository.InvestmentRepository;
 import com.davidantasdev.nomismavault.repository.PriceAlertRepository;
-import com.davidantasdev.nomismavault.repository.PriceHistoryRepository;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import com.davidantasdev.nomismavault.service.PriceUpdateService;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+/** Os horários e limites padrão cabem em 1.000 consultas por mês; veja application.properties. */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class PriceUpdateScheduler {
-  private final AssetRepository assetRepository;
-  private final PriceHistoryRepository priceHistoryRepository;
-  private final MarketDataService marketDataService;
+
   private final InvestmentRepository investmentRepository;
   private final PriceAlertRepository priceAlertRepository;
+  private final PriceUpdateService priceUpdateService;
+  private final int closeLimit;
+  private final int alertLimit;
 
-  // Updates prices every day at 6 PM (after B3 closes)
-  @Scheduled(cron = "0 0 18 * * MON-FRI")
-  public void updateAssetPrices() {
-    log.info("Starting daily price update...");
+  public PriceUpdateScheduler(
+      InvestmentRepository investmentRepository,
+      PriceAlertRepository priceAlertRepository,
+      PriceUpdateService priceUpdateService,
+      @Value("${market-data.close.max-quotes}") int closeLimit,
+      @Value("${market-data.alerts.max-quotes}") int alertLimit) {
+    this.investmentRepository = investmentRepository;
+    this.priceAlertRepository = priceAlertRepository;
+    this.priceUpdateService = priceUpdateService;
+    this.closeLimit = closeLimit;
+    this.alertLimit = alertLimit;
+  }
 
+  @Scheduled(cron = "${market-data.close.cron}", zone = ClockConfig.BUSINESS_ZONE)
+  public void updateClosingPrices() {
     Set<Asset> assets = new LinkedHashSet<>(investmentRepository.findDistinctAssetsInPortfolios());
     assets.addAll(priceAlertRepository.findDistinctAssetsWithActiveAlerts());
-    log.info("Updating prices for {} monitored assets", assets.size());
+    priceUpdateService.update(assets, closeLimit);
+  }
 
-    for (Asset asset : assets) {
-      try {
-        AssetQuoteDTO quote = marketDataService.getQuote(asset.getTicker());
-        asset.updateLastKnownPrice(quote.price(), LocalDateTime.now());
-        assetRepository.save(asset);
-
-        if (!priceHistoryRepository.existsByAssetIdAndDate(asset.getId(), LocalDate.now())) {
-          PriceHistory history = new PriceHistory();
-          history.setAsset(asset);
-          history.setPrice(quote.price());
-          history.setDate(LocalDate.now());
-          priceHistoryRepository.save(history);
-        }
-
-        log.info("Updated price for {}: {}", asset.getTicker(), quote.price());
-      } catch (Exception e) {
-        log.error("Failed to update price for {}: {}", asset.getTicker(), e.getMessage());
-      }
-    }
-    log.info("Price update completed");
+  @Scheduled(cron = "${market-data.alerts.cron}", zone = ClockConfig.BUSINESS_ZONE)
+  public void updatePricesWithActiveAlerts() {
+    priceUpdateService.update(
+        priceAlertRepository.findDistinctAssetsWithActiveAlerts(), alertLimit);
   }
 }

@@ -12,6 +12,8 @@ import com.davidantasdev.nomismavault.repository.InvestmentCategoryRepository;
 import com.davidantasdev.nomismavault.repository.InvestmentRepository;
 import com.davidantasdev.nomismavault.repository.PriceAlertRepository;
 import com.davidantasdev.nomismavault.repository.TransactionRepository;
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,8 @@ public class AssetService {
   private final InvestmentRepository investmentRepository;
   private final PriceAlertRepository priceAlertRepository;
   private final AssetMapper assetMapper;
+  private final PriceRecorder priceRecorder;
+  private final Clock clock;
 
   @Transactional(readOnly = true)
   public List<AssetResponse> findAll() {
@@ -68,7 +72,7 @@ public class AssetService {
             .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
     asset.setCategory(category);
-    asset.setLastUpdate(LocalDateTime.now());
+    asset.setLastUpdate(LocalDateTime.now(clock));
     Asset saved = assetRepository.save(asset);
     return assetMapper.toResponse(saved);
   }
@@ -98,8 +102,12 @@ public class AssetService {
     if (request.active() != null) {
       asset.setActive(request.active());
     }
-    asset.setCurrentPrice(assetData.getCurrentPrice());
-    asset.setLastUpdate(LocalDateTime.now());
+    BigDecimal price = request.currentPrice();
+    if (price == null) {
+      asset.updateLastKnownPrice(null, null);
+    } else if (asset.getCurrentPrice() == null || price.compareTo(asset.getCurrentPrice()) != 0) {
+      priceRecorder.record(id, price);
+    }
 
     return assetMapper.toResponse(asset);
   }

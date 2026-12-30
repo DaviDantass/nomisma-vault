@@ -8,8 +8,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 
+/**
+ * Atualiza só as colunas alteradas: editar o preço alvo não pode reativar um alerta já disparado.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "price_alerts")
 public class PriceAlert {
   @Id

@@ -109,6 +109,7 @@ public class PriceAlertService {
     priceAlertRepository.delete(alert);
   }
 
+  @Transactional
   public PriceAlertResponse updatePrice(Long userId, Long alertId, BigDecimal newPrice) {
     if (newPrice == null || newPrice.compareTo(BigDecimal.ZERO) <= 0) {
       throw new BusinessException("Preço alvo deve ser maior que 0");

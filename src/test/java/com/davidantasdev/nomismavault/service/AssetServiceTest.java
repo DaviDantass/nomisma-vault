@@ -16,11 +16,13 @@ import com.davidantasdev.nomismavault.mapper.AssetMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
 import com.davidantasdev.nomismavault.repository.InvestmentCategoryRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +31,7 @@ class AssetServiceTest {
   @Mock AssetRepository assetRepository;
   @Mock InvestmentCategoryRepository categoryRepository;
   @Mock AssetMapper assetMapper;
+  @Spy Clock clock = Clock.systemUTC();
   @InjectMocks AssetService assetService;
 
   @Test
