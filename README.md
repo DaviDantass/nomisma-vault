@@ -92,16 +92,6 @@ Após a inicialização:
 
 Em produção, configure `SPRING_PROFILES_ACTIVE=prod` e um `JWT_SECRET` com pelo menos 32 caracteres. O projeto rejeita o segredo padrão nesse perfil.
 
-### Com H2 em memória
-
-Para executar sem Docker ou PostgreSQL:
-
-```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
-```
-
-Nesse modo, a API usa H2 em memória e continua disponível em `http://localhost:8082`.
-
 ## 📚 Documentação da API
 
 Com a aplicação em execução, o Swagger UI apresenta os contratos e permite testar autenticação, perfil, carteiras, investimentos, transações, ativos, categorias, alertas, dashboard e dados de mercado.
@@ -126,11 +116,7 @@ Execute a suíte automatizada com:
 
 A suíte cobre autenticação, ownership, compra e venda, saldo insuficiente, exclusão e recálculo de posição, P&L com fallback, alertas, paginação, cache, schedulers e falhas simuladas da Brapi. Nenhum teste normal faz chamadas à Brapi real.
 
-Para validar migrations em PostgreSQL com Testcontainers, em uma máquina cujo cliente Java tenha acesso ao Docker:
-
-```powershell
-.\mvnw.cmd -DrunPostgresIT=true -Dtest=PostgreSqlFlywayTest test
-```
+Os testes de integração sobem um PostgreSQL descartável com Testcontainers e aplicam as migrations do Flyway. Por isso, o Docker precisa estar em execução.
 
 ## 🏗️ Arquitetura
 

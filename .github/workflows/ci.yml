@@ -12,11 +12,9 @@ jobs:
           cache: maven
       - name: Validate formatting
         run: ./mvnw -q spotless:check
-      - name: Run unit and HTTP integration tests
-        run: ./mvnw -q test
       - name: Verify Docker access for Testcontainers
         run: docker info
-      - name: Validate Flyway migrations on PostgreSQL
-        run: ./mvnw -q -DrunPostgresIT=true -Dtest=PostgreSqlFlywayTest test
+      - name: Run unit and PostgreSQL integration tests
+        run: ./mvnw -q test
       - name: Validate Docker Compose
         run: docker compose config --quiet

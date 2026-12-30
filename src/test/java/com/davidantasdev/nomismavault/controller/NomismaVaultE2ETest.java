@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.davidantasdev.nomismavault.PostgresIntegrationTest;
 import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
 import com.davidantasdev.nomismavault.exception.MarketDataUnavailableException;
 import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider;
@@ -22,18 +23,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-@SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
-class NomismaVaultE2ETest {
+class NomismaVaultE2ETest extends PostgresIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
 
