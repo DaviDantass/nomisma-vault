@@ -45,6 +45,10 @@ public class Asset {
   @Column(name = "last_update")
   private LocalDateTime lastUpdate;
 
+  /** Última tentativa de cotação, com ou sem sucesso; define a vez de cada ativo na fila. */
+  @Column(name = "last_quote_attempt_at")
+  private LocalDateTime lastQuoteAttemptAt;
+
   @Column(name = "created_at", updatable = false)
   @CreationTimestamp
   private LocalDateTime createdAt;
@@ -113,6 +117,14 @@ public class Asset {
   public void updateLastKnownPrice(BigDecimal price, LocalDateTime observedAt) {
     this.currentPrice = price;
     this.lastUpdate = observedAt;
+  }
+
+  public LocalDateTime getLastQuoteAttemptAt() {
+    return lastQuoteAttemptAt;
+  }
+
+  public void setLastQuoteAttemptAt(LocalDateTime lastQuoteAttemptAt) {
+    this.lastQuoteAttemptAt = lastQuoteAttemptAt;
   }
 
   public LocalDateTime getLastUpdate() {

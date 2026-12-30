@@ -90,9 +90,10 @@ public class UserService {
   @Transactional
   public void deleteAccount(Long id) {
     LocalDateTime now = LocalDateTime.now(clock);
-    priceAlertRepository.deleteAllByUserId(id);
-    transactionRepository.clearNotesOf(id);
+    // Archiving first locks the portfolios, so trades in progress finish before notes are cleared.
     portfolioRepository.archiveAndAnonymizeAllOf(id, now);
+    transactionRepository.clearNotesOf(id);
+    priceAlertRepository.deleteAllByUserId(id);
     userRepository
         .findById(id)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"))

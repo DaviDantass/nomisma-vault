@@ -34,12 +34,17 @@ public class FinancialAuditLog {
   protected FinancialAuditLog() {}
 
   public FinancialAuditLog(
-      Long userId, Long portfolioId, Long transactionId, String action, String details) {
+      Long userId,
+      Long portfolioId,
+      Long transactionId,
+      String action,
+      String details,
+      LocalDateTime createdAt) {
     this.userId = userId;
     this.portfolioId = portfolioId;
     this.transactionId = transactionId;
     this.action = action;
     this.details = details;
-    this.createdAt = LocalDateTime.now();
+    this.createdAt = createdAt;
   }
 }

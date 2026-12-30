@@ -91,7 +91,7 @@ public class PortfolioService {
   @Transactional
   public PortfolioResponse updatePortfolio(
       Long userId, Long portfolioId, PortfolioRequest request) {
-    Portfolio portfolio = findOwned(userId, portfolioId);
+    Portfolio portfolio = lockOwned(userId, portfolioId);
 
     portfolioMapper.updateEntityFromRequest(request, portfolio);
 
@@ -101,10 +101,7 @@ public class PortfolioService {
   /** Arquiva a carteira. A trava espera compras e vendas em andamento terminarem. */
   @Transactional
   public void archive(Long userId, Long portfolioId) {
-    Portfolio portfolio =
-        portfolioRepository
-            .findActiveOwnedForUpdate(portfolioId, userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
+    Portfolio portfolio = lockOwned(userId, portfolioId);
     portfolio.archive(LocalDateTime.now(clock));
     financialAuditService.record("PORTFOLIO_ARCHIVED", portfolio);
   }
@@ -112,6 +109,13 @@ public class PortfolioService {
   private Portfolio findOwned(Long userId, Long portfolioId) {
     return portfolioRepository
         .findActiveByIdAndUserId(portfolioId, userId)
+        .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
+  }
+
+  /** Toda alteração passa pela trava; sem ela, renomear poderia desfazer um arquivamento. */
+  private Portfolio lockOwned(Long userId, Long portfolioId) {
+    return portfolioRepository
+        .findActiveOwnedForUpdate(portfolioId, userId)
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 }

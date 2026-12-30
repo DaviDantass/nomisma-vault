@@ -18,6 +18,7 @@ public interface AssetMapper {
   @Mapping(target = "lastUpdate", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "active", ignore = true)
+  @Mapping(target = "lastQuoteAttemptAt", ignore = true)
   Asset toEntity(AssetRequest request);
 
   List<AssetResponse> toResponseList(List<Asset> assets);

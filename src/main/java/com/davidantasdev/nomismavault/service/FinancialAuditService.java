@@ -5,6 +5,8 @@ import com.davidantasdev.nomismavault.entity.FinancialAuditLog;
 import com.davidantasdev.nomismavault.entity.Portfolio;
 import com.davidantasdev.nomismavault.entity.Transaction;
 import com.davidantasdev.nomismavault.repository.FinancialAuditLogRepository;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class FinancialAuditService {
   private final FinancialAuditLogRepository repository;
+  private final Clock clock;
 
   @Transactional(readOnly = true)
   public Page<FinancialAuditResponse> findAllByUser(Long userId, Pageable pageable) {
@@ -33,7 +36,13 @@ public class FinancialAuditService {
 
   public void record(String action, Portfolio portfolio) {
     repository.save(
-        new FinancialAuditLog(portfolio.getUser().getId(), portfolio.getId(), null, action, null));
+        new FinancialAuditLog(
+            portfolio.getUser().getId(),
+            portfolio.getId(),
+            null,
+            action,
+            null,
+            LocalDateTime.now(clock)));
   }
 
   public void record(String action, Portfolio portfolio, Transaction transaction) {
@@ -45,6 +54,11 @@ public class FinancialAuditService {
             + transaction.getAsset().getTicker();
     repository.save(
         new FinancialAuditLog(
-            portfolio.getUser().getId(), portfolio.getId(), transaction.getId(), action, details));
+            portfolio.getUser().getId(),
+            portfolio.getId(),
+            transaction.getId(),
+            action,
+            details,
+            LocalDateTime.now(clock)));
   }
 }

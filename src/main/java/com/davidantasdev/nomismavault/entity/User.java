@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.security.core.GrantedAuthority;
@@ -109,11 +110,11 @@ public class User implements UserDetails {
 
   /**
    * Apaga os dados pessoais e bloqueia o acesso, mantendo o id que as transações referenciam. O
-   * domínio .invalid é reservado e nunca recebe e-mail.
+   * endereço é aleatório para que ninguém possa ocupá-lo antes e impedir a exclusão.
    */
   public void anonymize(LocalDateTime when) {
     this.name = "Conta excluída";
-    this.email = "deleted-" + id + "@deleted.invalid";
+    this.email = "deleted-" + UUID.randomUUID() + "@deleted.invalid";
     this.password = "deleted";
     this.deletedAt = when;
   }

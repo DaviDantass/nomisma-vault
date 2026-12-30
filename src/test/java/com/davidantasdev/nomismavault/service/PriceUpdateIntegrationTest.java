@@ -57,8 +57,8 @@ class PriceUpdateIntegrationTest extends ApiTestSupport {
   void theScheduledJobTriggersAlerts() throws Exception {
     long assetId = newAsset("10");
     long alertId = newAlert(newUser(), assetId, "ABOVE", "20");
-    // Oldest quote first, so this asset is always inside the per-run limit.
-    jdbcTemplate.update("update assets set last_update = '2000-01-01' where id = ?", assetId);
+    // Never attempted, so this asset is always inside the per-run limit.
+    jdbcTemplate.update("update assets set last_quote_attempt_at = now() where id <> ?", assetId);
     quote(asset(assetId), "25");
 
     scheduler.updatePricesWithActiveAlerts();
@@ -100,17 +100,32 @@ class PriceUpdateIntegrationTest extends ApiTestSupport {
   }
 
   @Test
-  void theLimitPrefersTheOldestQuotes() throws Exception {
+  void theLimitPrefersTheOldestAttempts() throws Exception {
     Asset recent = asset(newAsset("1"));
     Asset old = asset(newAsset("1"));
-    recent.setLastUpdate(LocalDateTime.of(2026, 1, 2, 0, 0));
-    old.setLastUpdate(LocalDateTime.of(2026, 1, 1, 0, 0));
+    recent.setLastQuoteAttemptAt(LocalDateTime.of(2026, 1, 2, 0, 0));
+    old.setLastQuoteAttemptAt(LocalDateTime.of(2026, 1, 1, 0, 0));
     quote(old, "3");
 
     priceUpdateService.update(List.of(recent, old), 1);
 
     assertEquals(0, new BigDecimal("3").compareTo(asset(old.getId()).getCurrentPrice()));
     verify(marketDataProvider, never()).getQuote(recent.getTicker());
+  }
+
+  @Test
+  void anAssetWithoutQuotesDoesNotBlockTheQueue() throws Exception {
+    long unquotable = newAsset("1");
+    long healthy = newAsset("1");
+    when(marketDataProvider.getQuote(asset(unquotable).getTicker()))
+        .thenThrow(new MarketDataUnavailableException("no quote", null));
+    quote(asset(healthy), "2");
+
+    for (int run = 0; run < 2; run++) {
+      priceUpdateService.update(List.of(asset(unquotable), asset(healthy)), 1);
+    }
+
+    assertEquals(0, new BigDecimal("2").compareTo(asset(healthy).getCurrentPrice()));
   }
 
   @Test

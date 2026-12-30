@@ -3,6 +3,8 @@ package com.davidantasdev.nomismavault.service;
 import com.davidantasdev.nomismavault.entity.Asset;
 import com.davidantasdev.nomismavault.exception.MarketDataRateLimitException;
 import com.davidantasdev.nomismavault.marketdata.MarketDataService;
+import com.davidantasdev.nomismavault.repository.AssetRepository;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Comparator;
@@ -22,22 +24,26 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class PriceUpdateService {
 
-  private static final Comparator<Asset> OLDEST_QUOTE_FIRST =
+  private static final Comparator<Asset> OLDEST_ATTEMPT_FIRST =
       Comparator.comparing(
-          Asset::getLastUpdate, Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder()));
+          Asset::getLastQuoteAttemptAt,
+          Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder()));
 
   private final MarketDataService marketDataService;
   private final PriceRecorder priceRecorder;
+  private final AssetRepository assetRepository;
+  private final Clock clock;
 
   /**
-   * @param limit máximo de consultas; os ativos há mais tempo sem cotação têm prioridade
+   * @param limit máximo de consultas; os ativos há mais tempo sem tentativa têm prioridade
    */
   public void update(Collection<Asset> assets, int limit) {
-    List<Asset> selected = assets.stream().sorted(OLDEST_QUOTE_FIRST).limit(limit).toList();
+    List<Asset> selected = assets.stream().sorted(OLDEST_ATTEMPT_FIRST).limit(limit).toList();
     if (selected.size() < assets.size()) {
       log.warn("Quote limit reached: updating {} of {} assets", selected.size(), assets.size());
     }
     for (Asset asset : selected) {
+      assetRepository.markQuoteAttempt(asset.getId(), LocalDateTime.now(clock));
       try {
         priceRecorder.record(asset.getId(), marketDataService.getQuote(asset.getTicker()).price());
       } catch (MarketDataRateLimitException exception) {

@@ -92,6 +92,8 @@ Após a inicialização:
 
 Para criar o primeiro administrador, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 12 caracteres) no `.env`. Uma conta já existente nunca é promovida.
 
+Ao atualizar um banco criado antes da migration V5, inicie a API uma vez com `POSITIONS_REBUILD=true` para recalcular as posições gravadas pela regra antiga. Históricos inválidos aparecem no log e não são alterados.
+
 Em produção, configure `SPRING_PROFILES_ACTIVE=prod` e um `JWT_SECRET` com pelo menos 32 caracteres. O projeto rejeita o segredo padrão nesse perfil.
 
 ## 📚 Documentação da API
