@@ -1,46 +1,17 @@
-HELP.md
+# Build
 target/
+
+# Local environment
 .env
 .env.*
 !.env.example
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### Docker local data ###
 docker-compose.override.yml
 
-### STS ###
-.apt_generated
+# IDEs
+.idea/
+*.iml
+.vscode/
 .classpath
 .factorypath
 .project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-### Notas privadas de trabalho (humanas ou geradas por IA) ###
-/notas.md
-/refination.md
-/*.ai.md
-/*.private.md
-/private-notes/
+.settings/

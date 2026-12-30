@@ -67,15 +67,13 @@ Pré-requisitos: Docker Desktop e Java 21. O Compose sobe somente o banco; a API
 ```bash
 git clone https://github.com/davidantasdev/nomisma-vault.git
 cd nomisma-vault
-docker compose up -d
+cp .env.example .env
 ```
 
-Defina no arquivo `.env` as credenciais usadas pelo Compose:
+Ajuste a senha em `.env` e suba o banco:
 
-```properties
-POSTGRES_DB=nomismavault
-POSTGRES_USER=nomismavault_user
-POSTGRES_PASSWORD=sua_senha_local
+```bash
+docker compose up -d
 ```
 
 Com o banco `healthy`, inicie a API:

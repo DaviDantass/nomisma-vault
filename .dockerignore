@@ -1,49 +1,7 @@
-# Build artifacts
-target/
-!target/*.jar
-*.class
-
-# Maven
-.mvn/wrapper/maven-wrapper.jar
-.mvn/wrapper/maven-wrapper.properties
-
-# IDE
-.idea/
-.vscode/
-*.iml
-*.iws
-*.ipr
-.settings/
-.classpath
-.project
-
-# Logs
-*.log
-logs/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Git
-.git/
-.gitignore
-.gitattributes
-
-# Docker
-Dockerfile
-docker-compose*.yml
-.dockerignore
-
-# Documentation
-README.md
-HELP.md
-docs/
-
-# Test files
+# Send only what the Dockerfile copies.
+*
+!.mvn/
+!mvnw
+!pom.xml
+!src/
 src/test/
-
-# Environment files
-.env
-.env.local
-*.env
