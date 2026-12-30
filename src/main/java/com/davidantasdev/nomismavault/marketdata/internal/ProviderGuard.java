@@ -12,10 +12,11 @@ import java.time.Duration;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
-/** Not-found and rate-limit answers are valid responses: never retried nor counted as failures. */
+/** Answers about one request (4xx) are never retried nor counted against the provider. */
 @Component
 public class ProviderGuard {
 
@@ -34,7 +35,8 @@ public class ProviderGuard {
                 .failureRateThreshold(50)
                 .waitDurationInOpenState(openDuration)
                 .permittedNumberOfCallsInHalfOpenState(2)
-                .recordExceptions(MarketDataUnavailableException.class)
+                .recordException(ProviderGuard::isProviderFailure)
+                .ignoreException(exception -> !isProviderFailure(exception))
                 .build());
     this.retry =
         Retry.of(
@@ -54,6 +56,11 @@ public class ProviderGuard {
     } catch (CallNotPermittedException exception) {
       throw new MarketDataUnavailableException("Provedor temporariamente indisponível", exception);
     }
+  }
+
+  private static boolean isProviderFailure(Throwable exception) {
+    return exception instanceof MarketDataUnavailableException
+        && !(exception.getCause() instanceof HttpClientErrorException);
   }
 
   private static boolean isTransient(Throwable exception) {

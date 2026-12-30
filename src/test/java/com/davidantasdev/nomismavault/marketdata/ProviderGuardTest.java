@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 class ProviderGuardTest {
@@ -60,10 +62,13 @@ class ProviderGuardTest {
   }
 
   @Test
-  void notFoundAndRateLimitAreNeitherRetriedNorCountedAsFailures() {
+  void rejectedRequestsAreNeitherRetriedNorCountedAsFailures() {
     for (RuntimeException answer :
         new RuntimeException[] {
-          new MarketDataNotFoundException("404"), new MarketDataRateLimitException("429", null)
+          new MarketDataNotFoundException("404"),
+          new MarketDataRateLimitException("429", null),
+          new MarketDataUnavailableException(
+              "403", new HttpClientErrorException(HttpStatus.FORBIDDEN))
         }) {
       failure = answer;
       calls.set(0);

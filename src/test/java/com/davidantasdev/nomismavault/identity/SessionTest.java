@@ -78,6 +78,26 @@ class SessionTest extends ApiTestSupport {
   }
 
   @Test
+  void aConcurrentNameEditCannotUndoAPasswordChange() throws Exception {
+    TestUser user = newUser();
+    String rename = "{\"name\":\"Late\",\"email\":\"%s\"}".formatted(user.email());
+
+    int response =
+        whileUncommitted(
+            () ->
+                jdbcTemplate.update(
+                    "update users set password = 'new-hash', session_version = 1 where id = ?",
+                    user.id()),
+            () -> call(PUT, "/me", user.token(), rename).andReturn().getResponse().getStatus());
+
+    assertEquals(200, response);
+    var row = jdbcTemplate.queryForMap("select * from users where id = ?", user.id());
+    assertEquals("Late", row.get("name"));
+    assertEquals("new-hash", row.get("password"));
+    assertEquals(1, row.get("session_version"));
+  }
+
+  @Test
   void expiredAndMalformedTokensAreRejected() throws Exception {
     TestUser user = newUser();
     Tokens tokens = login(user);

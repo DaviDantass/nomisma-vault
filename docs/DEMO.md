@@ -29,4 +29,6 @@ O [script](../scripts/demo.sh) confere cada resposta e para no primeiro erro. El
 
 Para explorar por conta própria, abra o [Swagger UI](http://localhost:8082/swagger-ui.html).
 
+Essa configuração é só para uso local: sem `JWT_SECRET`, a API usa um segredo público. Em produção, use o perfil `prod`, que o exige.
+
 Para encerrar, use `docker compose --profile app down`. Acrescente `-v` só se quiser apagar também os dados.

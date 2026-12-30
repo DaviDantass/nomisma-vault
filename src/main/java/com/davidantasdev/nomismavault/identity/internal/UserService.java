@@ -47,10 +47,7 @@ public class UserService {
 
   @Transactional
   public UserResponse updateProfile(Long id, ProfileUpdateRequest request) {
-    User user =
-        userRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
+    User user = lockActive(id);
 
     String email = request.email().trim().toLowerCase(Locale.ROOT);
     boolean emailChanged = !user.getEmail().equals(email);
@@ -82,11 +79,17 @@ public class UserService {
   @Transactional
   public void deleteAccount(Long id) {
     LocalDateTime now = LocalDateTime.now(clock);
+    User user = lockActive(id);
     events.publishEvent(new AccountDeleted(id, now));
-    userRepository
-        .findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"))
-        .anonymize(now);
+    userRepository.findById(user.getId()).orElseThrow().anonymize(now);
+  }
+
+  /** Concurrent edits would otherwise write stale columns back and undo a password change. */
+  private User lockActive(Long id) {
+    return userRepository
+        .findByIdForUpdate(id)
+        .filter(User::isEnabled)
+        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
   }
 
   /** BCrypt accepts at most 72 bytes, and accented characters take more than one. */

@@ -7,6 +7,9 @@ import com.davidantasdev.nomismavault.identity.internal.UserRepository;
 import com.davidantasdev.nomismavault.marketdata.internal.EconomicIndicatorProvider;
 import com.davidantasdev.nomismavault.marketdata.internal.MarketDataProvider;
 import com.jayway.jsonpath.JsonPath;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -18,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Shared helpers for HTTP tests. External providers are always mocked. */
 @AutoConfigureMockMvc
@@ -27,6 +31,7 @@ public abstract class ApiTestSupport extends PostgresIntegrationTest {
 
   @Autowired protected MockMvc mockMvc;
   @Autowired protected JdbcTemplate jdbcTemplate;
+  @Autowired protected TransactionTemplate transactionTemplate;
   @Autowired protected UserRepository userRepository;
   @Autowired protected PasswordEncoder passwordEncoder;
   @Autowired protected TokenService tokenService;
@@ -96,6 +101,36 @@ public abstract class ApiTestSupport extends PostgresIntegrationTest {
             .formatted(assetId, type, quantity, price, date, fees);
     return call(
         HttpMethod.POST, "/me/portfolios/" + portfolioId + "/transactions", user.token(), body);
+  }
+
+  /** Sends the request while the change is still uncommitted, then commits the change. */
+  protected int whileUncommitted(Runnable change, Callable<Integer> request) throws Exception {
+    try (var executor = Executors.newSingleThreadExecutor()) {
+      var response =
+          transactionTemplate.execute(
+              transaction -> {
+                change.run();
+                var pending = executor.submit(request);
+                awaitBlockedRequest();
+                return pending;
+              });
+      return response.get(10, TimeUnit.SECONDS);
+    }
+  }
+
+  private void awaitBlockedRequest() {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < deadline) {
+      Integer blocked =
+          jdbcTemplate.queryForObject(
+              "select count(*) from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0",
+              Integer.class);
+      if (blocked > 0) {
+        return;
+      }
+      Thread.onSpinWait();
+    }
+    throw new IllegalStateException("The request never waited for the lock");
   }
 
   private TestUser createUser(Role role) {
