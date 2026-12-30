@@ -17,11 +17,13 @@ class PortfolioIntegration implements AssetUsage, MonitoredAssets {
   private final PortfolioRepository portfolioRepository;
   private final InvestmentRepository investmentRepository;
   private final TransactionRepository transactionRepository;
+  private final IncomeRepository incomeRepository;
 
   @Override
   public boolean usesAsset(Long assetId) {
     return transactionRepository.existsByAssetId(assetId)
-        || investmentRepository.existsByAssetId(assetId);
+        || investmentRepository.existsByAssetId(assetId)
+        || incomeRepository.existsByAssetId(assetId);
   }
 
   @Override

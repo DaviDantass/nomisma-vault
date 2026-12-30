@@ -19,6 +19,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
   boolean existsByAssetId(Long assetId);
 
+  boolean existsByPortfolioAndAsset(Portfolio portfolio, Asset asset);
+
   Page<Transaction> findAllByPortfolio(Portfolio portfolio, Pageable pageable);
 
   Optional<Transaction> findByIdAndPortfolio(Long id, Portfolio portfolio);
