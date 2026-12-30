@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.davidantasdev.nomismavault.ApiTestSupport;
 import com.davidantasdev.nomismavault.analytics.internal.PortfolioSnapshotService;
+import com.davidantasdev.nomismavault.marketdata.ClosingPricesUpdated;
+import java.time.LocalDate;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +54,7 @@ class HistoryPreservationTest extends ApiTestSupport {
         .andExpect(jsonPath("$.portfoliosCount").value(0));
     trade(owner, portfolioId, assetId, "BUY", "1", "10", "2026-01-11", "0")
         .andExpect(status().isNotFound());
-    snapshotService.captureDailySnapshots();
+    snapshotService.on(new ClosingPricesUpdated(LocalDate.now()));
 
     assertEquals(0, count("portfolio_snapshots"));
     assertEquals(1, count("transactions"));

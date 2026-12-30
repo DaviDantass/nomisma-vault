@@ -126,16 +126,6 @@ Os testes de integração sobem um PostgreSQL descartável com Testcontainers e 
 
 Veja [módulos, limites e decisões](docs/ARCHITECTURE.md).
 
-
-```text
-HTTP / Swagger → controllers → services → repositories → PostgreSQL
-
-MarketController → MarketDataService → MarketDataProvider
-                                     → BrapiMarketDataProvider → BrapiClient
-
-Schedulers → services / MarketDataService → cache ou provider
-```
-
 O domínio financeiro não depende diretamente da Brapi. `Asset.currentPrice` representa a última cotação conhecida e `PriceHistory` representa snapshots observados pelo NomismaVault, não uma série histórica oficial completa.
 
 ## 📄 Licença

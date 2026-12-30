@@ -68,6 +68,53 @@ class PriceUpdateIntegrationTest extends ApiTestSupport {
   }
 
   @Test
+  void anAlertFailureKeepsThePrice() throws Exception {
+    long assetId = newAsset("10");
+    long alertId = newAlert(newUser(), assetId, "ABOVE", "20");
+    jdbcTemplate.execute(
+        """
+        create function fail_alert() returns trigger language plpgsql
+        as 'begin raise exception ''broken alert''; end'
+        """);
+    jdbcTemplate.execute(
+        "create trigger fail_alert before update on price_alerts for each row when (old.id = "
+            + alertId
+            + ") execute function fail_alert()");
+    try {
+      priceRecorder.record(assetId, new BigDecimal("25"));
+    } finally {
+      jdbcTemplate.execute("drop function fail_alert() cascade");
+    }
+
+    assertEquals(0, new BigDecimal("25").compareTo(asset(assetId).getCurrentPrice()));
+    assertTrue((Boolean) alert(alertId).get("is_active"));
+    priceRecorder.record(assetId, new BigDecimal("25"));
+    assertFalse((Boolean) alert(alertId).get("is_active"));
+  }
+
+  @Test
+  void closingPricesProduceOneSnapshotWithTheNewPrice() throws Exception {
+    TestUser user = newUser();
+    long assetId = newAsset("10");
+    long portfolioId = newPortfolio(user);
+    trade(user, portfolioId, assetId, "BUY", "2", "10", "2026-01-05", "0")
+        .andExpect(status().isCreated());
+    jdbcTemplate.update("update assets set last_quote_attempt_at = now() where id <> ?", assetId);
+    quote(asset(assetId), "15");
+
+    scheduler.updateClosingPrices();
+    scheduler.updateClosingPrices();
+
+    var values =
+        jdbcTemplate.queryForList(
+            "select current_value from portfolio_snapshots where portfolio_id = ?",
+            BigDecimal.class,
+            portfolioId);
+    assertEquals(1, values.size());
+    assertEquals(0, new BigDecimal("30").compareTo(values.getFirst()));
+  }
+
+  @Test
   void aPriceInformedByTheAdminAlsoTriggersAlerts() throws Exception {
     long assetId = newAsset("10");
     long alertId = newAlert(newUser(), assetId, "ABOVE", "20");

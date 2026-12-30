@@ -1,36 +1,32 @@
 package com.davidantasdev.nomismavault.analytics.internal;
 
+import com.davidantasdev.nomismavault.marketdata.ClosingPricesUpdated;
 import com.davidantasdev.nomismavault.portfolio.PortfolioSummaries;
 import com.davidantasdev.nomismavault.portfolio.PortfolioSummaryResponse;
-import java.time.Clock;
-import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Persiste a evolução diária da carteira usando somente valores já conhecidos localmente. */
+/** Persiste a evolução diária das carteiras assim que os preços de fechamento chegam. */
 @Service
 @RequiredArgsConstructor
 public class PortfolioSnapshotService {
+
   private final PortfolioSnapshotRepository snapshotRepository;
   private final PortfolioSummaries portfolioSummaries;
-  private final Clock clock;
 
+  @EventListener
   @Transactional
-  public void captureDailySnapshots() {
-    LocalDate today = LocalDate.now(clock);
+  public void on(ClosingPricesUpdated event) {
     for (PortfolioSummaryResponse summary : portfolioSummaries.ofAllUsers()) {
-      if (snapshotRepository.existsByPortfolioIdAndSnapshotDate(summary.portfolioId(), today)) {
-        continue;
-      }
-      snapshotRepository.save(
-          new PortfolioSnapshot(
-              summary.portfolioId(),
-              summary.totalInvested(),
-              summary.currentValue(),
-              summary.profitLoss(),
-              summary.profitLossPercent(),
-              today));
+      snapshotRepository.insertIfAbsent(
+          summary.portfolioId(),
+          summary.totalInvested(),
+          summary.currentValue(),
+          summary.profitLoss(),
+          summary.profitLossPercent(),
+          event.date());
     }
   }
 }

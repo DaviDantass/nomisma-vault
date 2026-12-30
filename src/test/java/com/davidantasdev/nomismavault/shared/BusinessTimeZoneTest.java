@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.davidantasdev.nomismavault.analytics.internal.PortfolioSnapshotScheduler;
 import com.davidantasdev.nomismavault.catalog.Asset;
 import com.davidantasdev.nomismavault.catalog.PriceRecorder;
 import com.davidantasdev.nomismavault.catalog.internal.AssetRepository;
@@ -44,13 +43,12 @@ class BusinessTimeZoneTest {
   @Test
   void everyJobDeclaresTheBusinessTimeZone() {
     var jobs =
-        Stream.of(PriceUpdateScheduler.class, PortfolioSnapshotScheduler.class)
-            .flatMap(type -> Stream.of(type.getDeclaredMethods()))
+        Stream.of(PriceUpdateScheduler.class.getDeclaredMethods())
             .map(method -> method.getAnnotation(Scheduled.class))
             .filter(java.util.Objects::nonNull)
             .toList();
 
-    assertEquals(3, jobs.size());
+    assertEquals(2, jobs.size());
     jobs.forEach(job -> assertEquals(ClockConfig.BUSINESS_ZONE, job.zone()));
   }
 }
