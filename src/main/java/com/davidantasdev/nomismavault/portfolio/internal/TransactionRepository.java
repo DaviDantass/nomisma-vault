@@ -23,6 +23,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
   Optional<Transaction> findByIdAndPortfolio(Long id, Portfolio portfolio);
 
+  @Query(
+      """
+      select transaction from Transaction transaction join fetch transaction.asset
+      where transaction.portfolio = :portfolio
+      """)
+  List<Transaction> findAllWithAsset(Portfolio portfolio);
+
   List<Transaction> findAllByPortfolioAndAsset(Portfolio portfolio, Asset asset);
 
   @Query(

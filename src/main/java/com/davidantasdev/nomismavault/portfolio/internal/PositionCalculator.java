@@ -6,9 +6,11 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Replays transactions by date, so the order in which they were entered does not matter. */
 public final class PositionCalculator {
@@ -29,7 +31,24 @@ public final class PositionCalculator {
     }
   }
 
+  /** Amounts are in cents, so {@code profit} always equals {@code proceeds - cost}. */
+  public record Sale(Transaction transaction, BigDecimal proceeds, BigDecimal cost) {
+    public BigDecimal profit() {
+      return proceeds.subtract(cost);
+    }
+  }
+
   public static Position replay(Collection<Transaction> transactions) {
+    return replay(transactions, sale -> {});
+  }
+
+  public static List<Sale> sales(Collection<Transaction> transactions) {
+    List<Sale> sales = new ArrayList<>();
+    replay(transactions, sales::add);
+    return sales;
+  }
+
+  private static Position replay(Collection<Transaction> transactions, Consumer<Sale> onSale) {
     List<Transaction> ordered = transactions.stream().sorted(CHRONOLOGICAL).toList();
     BigDecimal quantity = BigDecimal.ZERO;
     BigDecimal cost = BigDecimal.ZERO;
@@ -55,12 +74,17 @@ public final class PositionCalculator {
                     Decimals.plain(quantity).toPlainString(),
                     Decimals.plain(traded).toPlainString()));
       }
+      BigDecimal remainingCost =
+          remaining.signum() == 0
+              ? BigDecimal.ZERO
+              : cost.multiply(remaining).divide(quantity, MathContext.DECIMAL128);
+      onSale.accept(
+          new Sale(
+              transaction, netAmount(transaction), Decimals.money(cost.subtract(remainingCost))));
       if (remaining.signum() == 0) {
-        cost = BigDecimal.ZERO;
         openedAt = null;
-      } else {
-        cost = cost.multiply(remaining).divide(quantity, MathContext.DECIMAL128);
       }
+      cost = remainingCost;
       quantity = remaining;
     }
 

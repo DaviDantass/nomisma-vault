@@ -35,6 +35,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 **Investimentos**
 - Carteiras, compras e vendas com taxas, e lucro ou prejuízo por posição.
 - Posição recalculada por data a partir das transações: compras retroativas e escritas simultâneas dão o mesmo resultado.
+- Lucro realizado por venda, ativo e período, inclusive de posições encerradas.
 - Dashboard, histórico diário de preços e evolução do patrimônio.
 - Alertas avaliados a cada preço registrado, com disparo único.
 
