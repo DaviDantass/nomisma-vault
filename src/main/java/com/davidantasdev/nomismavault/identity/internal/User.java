@@ -50,6 +50,9 @@ public class User implements UserDetails {
   @Column(name = "deleted_at")
   private LocalDateTime deletedAt;
 
+  @Column(name = "session_version", nullable = false)
+  private int sessionVersion;
+
   public User() {}
 
   public User(
@@ -105,6 +108,15 @@ public class User implements UserDetails {
 
   public void setRole(Role role) {
     this.role = role;
+  }
+
+  public int getSessionVersion() {
+    return sessionVersion;
+  }
+
+  /** Encerra todas as sessões abertas, inclusive a atual. */
+  public void invalidateSessions() {
+    sessionVersion++;
   }
 
   /**

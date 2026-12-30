@@ -56,6 +56,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.NOT_FOUND, ex.getMessage());
   }
 
+  @ExceptionHandler(TooManyAttemptsException.class)
+  ResponseEntity<ProblemDetail> handleTooManyAttempts(TooManyAttemptsException ex) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfter().toSeconds()))
+        .body(problem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
+  }
+
   @ExceptionHandler(ConflictException.class)
   ProblemDetail handleConflict(ConflictException ex) {
     return problem(HttpStatus.CONFLICT, ex.getMessage());

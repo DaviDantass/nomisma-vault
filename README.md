@@ -111,6 +111,8 @@ O fluxo principal é:
 
 Para uma apresentação guiada, importe [a coleção Postman](postman/NomismaVault-me.postman_collection.json) e siga o [roteiro de demonstração](docs/DEMO.md).
 
+O login devolve um token de acesso (15 minutos) e um refresh token de uso único. `POST /api/v1/auth/refresh` troca o par e `POST /api/v1/auth/logout` encerra a sessão. Trocar a senha encerra todas as sessões. O Swagger fica desligado no perfil `prod`, salvo com `SWAGGER_ENABLED=true`.
+
 ## 🧪 Testes
 
 Execute a suíte automatizada com:

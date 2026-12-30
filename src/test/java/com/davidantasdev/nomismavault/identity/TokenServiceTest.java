@@ -43,10 +43,10 @@ class TokenServiceTest {
         service(Clock.fixed(Instant.now().minus(Duration.ofHours(1)), ZoneId.of("UTC")))
             .generateToken(user());
 
-    assertEquals(42L, service.findUserId(service.generateToken(user())).orElseThrow());
-    assertTrue(service.findUserId(legacy).isEmpty());
-    assertTrue(service.findUserId(expired).isEmpty());
-    assertTrue(service.findUserId("garbage").isEmpty());
+    assertEquals(42L, service.read(service.generateToken(user())).orElseThrow().userId());
+    assertTrue(service.read(legacy).isEmpty());
+    assertTrue(service.read(expired).isEmpty());
+    assertTrue(service.read("garbage").isEmpty());
   }
 
   private static TokenService service(Clock clock) {

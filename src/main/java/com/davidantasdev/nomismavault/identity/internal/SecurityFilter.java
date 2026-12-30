@@ -29,9 +29,8 @@ public class SecurityFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
     extractToken(request)
-        .flatMap(tokenService::findUserId)
-        .flatMap(userRepository::findById)
-        .filter(User::isEnabled)
+        .flatMap(tokenService::read)
+        .flatMap(token -> userRepository.findById(token.userId()).filter(token::isValidFor))
         .ifPresent(
             user ->
                 SecurityContextHolder.getContext()

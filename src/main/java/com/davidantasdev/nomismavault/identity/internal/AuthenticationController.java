@@ -1,5 +1,6 @@
 package com.davidantasdev.nomismavault.identity.internal;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,27 +16,42 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthenticationController {
 
   private final AuthenticationManager authenticationManager;
-  private final TokenService tokenService;
+  private final SessionService sessionService;
+  private final LoginLimiter loginLimiter;
   private final UserService userService;
 
   public AuthenticationController(
       AuthenticationManager authenticationManager,
-      TokenService tokenService,
+      SessionService sessionService,
+      LoginLimiter loginLimiter,
       UserService userService) {
     this.authenticationManager = authenticationManager;
-    this.tokenService = tokenService;
+    this.sessionService = sessionService;
+    this.loginLimiter = loginLimiter;
     this.userService = userService;
   }
 
   @PostMapping("/login")
-  public ResponseEntity<DataJWT> login(@RequestBody @Valid AuthenticationRequest request) {
-    var authenticationToken =
-        new UsernamePasswordAuthenticationToken(request.email(), request.password());
-    var authentication = authenticationManager.authenticate(authenticationToken);
+  public ResponseEntity<DataJWT> login(
+      @RequestBody @Valid AuthenticationRequest request, HttpServletRequest http) {
+    String address = http.getRemoteAddr();
+    loginLimiter.register(request.email(), address);
+    var authentication =
+        authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+    loginLimiter.succeeded(request.email(), address);
+    return ResponseEntity.ok(sessionService.open((User) authentication.getPrincipal()));
+  }
 
-    var token = tokenService.generateToken((User) authentication.getPrincipal());
+  @PostMapping("/refresh")
+  public DataJWT refresh(@RequestBody @Valid RefreshRequest request) {
+    return sessionService.refresh(request.refreshToken());
+  }
 
-    return ResponseEntity.ok(new DataJWT(token));
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(@RequestBody @Valid RefreshRequest request) {
+    sessionService.close(request.refreshToken());
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/register")

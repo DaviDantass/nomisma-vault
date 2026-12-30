@@ -67,6 +67,7 @@ public class UserService {
     user.setEmail(email);
     if (passwordChanged) {
       user.setPassword(encode(request.newPassword()));
+      user.invalidateSessions();
     }
     return userMapper.toResponse(user);
   }
