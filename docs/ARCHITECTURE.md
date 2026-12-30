@@ -36,6 +36,8 @@ Todos podem usar `shared` (erros, relógio, escala decimal e paginação), que n
 - Cada data usa o último preço conhecido até ela, corrigido por desdobramentos. Sem cotação dos últimos 7 dias, vale o preço mais recente, inclusive o da própria negociação, e o ativo aparece em `estimatedAssets`.
 - Um provento pago depois que a carteira foi zerada conta no XIRR e no ganho, mas não no TWR, pois não há valor investido para comparar.
 
+- **CDI e IPCA** vêm do Banco Central (séries 12 e 433) e ficam no banco. O IPCA de um mês parcial conta pelos dias. `coveredUntil` mostra até quando há dado publicado.
+
 ## Limite conhecido
 
 `Asset` é uma entidade JPA do catálogo usada diretamente por `portfolio` e `alerts`. Um DTO deixaria o limite mais rígido, mas trocaria joins simples por consultas extras, sem ganho para um único banco.

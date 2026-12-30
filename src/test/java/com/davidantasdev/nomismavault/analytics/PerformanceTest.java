@@ -47,6 +47,27 @@ class PerformanceTest extends ApiTestSupport {
   }
 
   @Test
+  void comparesWithCdiAndInflation() throws Exception {
+    jdbcTemplate.update("delete from economic_index_values");
+    jdbcTemplate.update(
+        "insert into economic_index_values values ('12', '2025-01-01', 10), ('433', '2025-01-01', 5)");
+    try {
+      jdbcTemplate.update(
+          "insert into price_history (asset_id, price, date) values (?, 12.6, '2025-02-01')",
+          assetId);
+
+      performance("?to=2025-02-01")
+          .andExpect(jsonPath("$.timeWeightedReturnPercent").value(26.0))
+          .andExpect(jsonPath("$.cdi.percent").value(10.0))
+          .andExpect(jsonPath("$.cdi.coveredUntil").value("2025-01-01"))
+          .andExpect(jsonPath("$.ipca.percent").value(5.0))
+          .andExpect(jsonPath("$.realReturnPercent").value(20.0));
+    } finally {
+      jdbcTemplate.update("delete from economic_index_values");
+    }
+  }
+
+  @Test
   void explainsAMissingAnnualReturn() throws Exception {
     performance("?to=2025-01-01")
         .andExpect(jsonPath("$.annualReturnPercent").isEmpty())

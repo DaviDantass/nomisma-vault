@@ -6,8 +6,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 @Component
@@ -32,22 +34,34 @@ public class BcbEconomicIndicatorProvider implements EconomicIndicatorProvider {
     return guard.call("bcb", () -> fetchLatest(seriesCode));
   }
 
+  @Override
+  public List<EconomicObservation> getBetween(String seriesCode, LocalDate from, LocalDate to) {
+    String query =
+        "?formato=json&dataInicial=%s&dataFinal=%s"
+            .formatted(BCB_DATE.format(from), BCB_DATE.format(to));
+    return guard.call("bcb", () -> fetch(seriesCode, query));
+  }
+
   private EconomicObservation fetchLatest(String seriesCode) {
+    return fetch(seriesCode, "/ultimos/1?formato=json").stream()
+        .findFirst()
+        .orElseThrow(() -> new MarketDataNotFoundException("Indicador econômico sem observações"));
+  }
+
+  private List<EconomicObservation> fetch(String seriesCode, String query) {
     try {
       BcbEntry[] entries =
           restTemplate.getForObject(
-              baseUrl + "." + seriesCode + "/dados/ultimos/1?formato=json", BcbEntry[].class);
+              baseUrl + "." + seriesCode + "/dados" + query, BcbEntry[].class);
       return Arrays.stream(entries == null ? new BcbEntry[0] : entries)
-          .findFirst()
           .map(
               entry ->
                   new EconomicObservation(
                       new BigDecimal(entry.value().replace(',', '.')),
                       LocalDate.parse(entry.date(), BCB_DATE)))
-          .orElseThrow(
-              () -> new MarketDataNotFoundException("Indicador econômico sem observações"));
-    } catch (MarketDataNotFoundException exception) {
-      throw exception;
+          .toList();
+    } catch (HttpClientErrorException.NotFound exception) {
+      return List.of();
     } catch (Exception exception) {
       throw new MarketDataUnavailableException("Indicador econômico indisponível", exception);
     }

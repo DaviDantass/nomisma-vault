@@ -26,7 +26,7 @@
 
 O **NomismaVault** é um backend para controle de investimentos pessoais. Ele permite organizar carteiras, registrar compras e vendas, acompanhar posições, consolidar patrimônio e calcular P&L sem tornar as operações financeiras dependentes de uma API externa.
 
-As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira interna com cache, timeout e fallback. SELIC e IPCA são consultados no Banco Central. Cada recurso financeiro pertence ao usuário autenticado por JWT.
+As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira interna com cache, timeout e fallback. SELIC, CDI e IPCA vêm do Banco Central. Cada recurso financeiro pertence ao usuário autenticado por JWT.
 
 > *Nomisma* (νόμισμα) significa “moeda” em grego antigo e está na origem da palavra **numismática**.
 
@@ -38,7 +38,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Lucro realizado por venda, ativo e período, inclusive de posições encerradas.
 - Dividendos, JCP e rendimentos, com imposto retido e totais por mês e ativo.
 - Desdobramentos e grupamentos aplicados a todas as carteiras, mesmo quando registrados depois.
-- Rentabilidade por TWR e XIRR, com aviso quando um preço é estimado.
+- Rentabilidade por TWR e XIRR comparada ao CDI e ao IPCA, com aviso quando um preço é estimado.
 - Dashboard, histórico diário de preços e evolução do patrimônio.
 - Alertas avaliados a cada preço registrado, com disparo único.
 

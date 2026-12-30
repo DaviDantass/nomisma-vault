@@ -13,8 +13,9 @@ public class EconomicIndicatorService {
 
   private static final Map<String, IndicatorDefinition> INDICATORS =
       Map.of(
-          "selic", new IndicatorDefinition("11", "SELIC diária"),
-          "ipca", new IndicatorDefinition("433", "IPCA mensal"));
+          "selic", new IndicatorDefinition(Series.SELIC_DAILY, "SELIC diária"),
+          "cdi", new IndicatorDefinition(Series.CDI_DAILY, "CDI diário"),
+          "ipca", new IndicatorDefinition(Series.IPCA_MONTHLY, "IPCA mensal"));
 
   private final EconomicIndicatorProvider provider;
 

@@ -1,13 +1,17 @@
 package com.davidantasdev.nomismavault.analytics.internal;
 
+import com.davidantasdev.nomismavault.analytics.internal.PerformanceResponse.Benchmark;
 import com.davidantasdev.nomismavault.analytics.internal.Returns.CashFlow;
 import com.davidantasdev.nomismavault.catalog.AssetCatalog;
+import com.davidantasdev.nomismavault.marketdata.Benchmarks;
+import com.davidantasdev.nomismavault.marketdata.Benchmarks.Accumulated;
 import com.davidantasdev.nomismavault.portfolio.Movement;
 import com.davidantasdev.nomismavault.portfolio.Movement.Kind;
 import com.davidantasdev.nomismavault.portfolio.PortfolioMovements;
 import com.davidantasdev.nomismavault.shared.BusinessException;
 import com.davidantasdev.nomismavault.shared.Decimals;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -15,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Function;
@@ -31,6 +36,7 @@ public class PerformanceService {
   private final PortfolioMovements portfolioMovements;
   private final AssetCatalog assetCatalog;
   private final PortfolioSnapshotRepository snapshotRepository;
+  private final Benchmarks benchmarks;
   private final Clock clock;
 
   /**
@@ -65,6 +71,9 @@ public class PerformanceService {
     OptionalDouble annual =
         Returns.annualInternalRate(cashFlows(inPeriod, from, to, startValue, endValue));
 
+    Optional<BigDecimal> timeWeighted = Returns.timeWeighted(inPeriod, valueAt, from, to);
+    Optional<Accumulated> ipca = benchmarks.ipca(from, to);
+
     return new PerformanceResponse(
         from,
         to,
@@ -73,14 +82,17 @@ public class PerformanceService {
         invested,
         received,
         endValue.add(received).subtract(invested).subtract(startValue),
-        Returns.timeWeighted(inPeriod, valueAt, from, to)
-            .map(PerformanceService::percent)
-            .orElse(null),
+        timeWeighted.map(PerformanceService::percent).orElse(null),
         annual.isPresent() ? percent(BigDecimal.valueOf(annual.getAsDouble())) : null,
         annual.isPresent()
             ? null
             : "Nenhuma taxa anual equilibra os valores investidos e recebidos no período",
-        valuation.estimatedTickers());
+        valuation.estimatedTickers(),
+        benchmarks.cdi(from, to).map(PerformanceService::toResponse).orElse(null),
+        ipca.map(PerformanceService::toResponse).orElse(null),
+        timeWeighted
+            .flatMap(nominal -> ipca.map(inflation -> realReturn(nominal, inflation.ratio())))
+            .orElse(null));
   }
 
   @Transactional(readOnly = true)
@@ -126,7 +138,19 @@ public class PerformanceService {
         .reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
-  static BigDecimal percent(BigDecimal ratio) {
+  private static Benchmark toResponse(Accumulated accumulated) {
+    return new Benchmark(percent(accumulated.ratio()), accumulated.coveredUntil());
+  }
+
+  private static BigDecimal realReturn(BigDecimal nominal, BigDecimal inflation) {
+    return percent(
+        nominal
+            .add(BigDecimal.ONE)
+            .divide(inflation.add(BigDecimal.ONE), MathContext.DECIMAL64)
+            .subtract(BigDecimal.ONE));
+  }
+
+  private static BigDecimal percent(BigDecimal ratio) {
     return ratio.movePointRight(2).setScale(2, RoundingMode.HALF_UP);
   }
 }
