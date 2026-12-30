@@ -13,26 +13,27 @@
 </p>
 
 <p align="center">
-  <a href="#-sobre">Sobre</a> •
-  <a href="#-recursos">Recursos</a> •
-  <a href="#️-tecnologias">Tecnologias</a> •
-  <a href="#-como-executar">Como executar</a> •
-  <a href="#-testes">Testes</a>
+  <a href="#recursos">Recursos</a> •
+  <a href="#como-executar">Como executar</a> •
+  <a href="#como-usar-a-api">API</a> •
+  <a href="#arquitetura">Arquitetura</a> •
+  <a href="#qualidade">Qualidade</a>
 </p>
 
 ---
 
-## 📋 Sobre
+## Sobre
 
-O **NomismaVault** é um backend para controle de investimentos pessoais. Ele permite organizar carteiras, registrar compras e vendas, acompanhar posições, consolidar patrimônio e calcular P&L sem tornar as operações financeiras dependentes de uma API externa.
+O **NomismaVault** é um backend para acompanhar investimentos pessoais: registra compras, vendas e proventos, calcula posições e lucro, e compara a rentabilidade com o CDI e o IPCA.
 
-As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira interna com cache, timeout e fallback. SELIC, CDI e IPCA vêm do Banco Central. Cada recurso financeiro pertence ao usuário autenticado por JWT.
+As transações são a fonte da verdade, e as posições são sempre recalculadas a partir delas. Se um provedor de cotações cair, as carteiras continuam disponíveis com o último preço conhecido.
 
 > *Nomisma* (νόμισμα) significa “moeda” em grego antigo e está na origem da palavra **numismática**.
 
-## ✨ Recursos
+## Recursos
 
-**Investimentos**
+### Investimentos
+
 - Carteiras, compras e vendas com taxas, e lucro ou prejuízo por posição.
 - Posição recalculada por data a partir das transações: compras retroativas e escritas simultâneas dão o mesmo resultado.
 - Lucro realizado por venda, ativo e período, inclusive de posições encerradas.
@@ -42,19 +43,79 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Dashboard, histórico diário de preços e evolução do patrimônio.
 - Alertas avaliados a cada preço registrado, com disparo único.
 
-**Segurança**
+### Segurança
+
 - Tokens de acesso curtos, refresh token de uso único, logout e limite de tentativas de login.
 - Isolamento por usuário: o id vem do token, e a carteira de outra pessoa responde 404.
 - Papéis USER e ADMIN: só ADMIN altera ativos e categorias, que são compartilhados.
 - Carteiras são arquivadas, e o banco recusa mudanças na auditoria.
 
-**Operação**
+### Operação
+
 - Cotações da Brapi e indicadores do Banco Central com cache, timeout, nova tentativa e circuit breaker.
 - Consultas automáticas dimensionadas para o plano gratuito da Brapi, com horários e limites configuráveis.
 - Health check com banco, métricas Prometheus, id por requisição e logs em JSON no perfil `prod`.
 - Erros no padrão `ProblemDetail` (RFC 9457) e paginação com contrato estável.
 
-## 🧭 Decisões e trade-offs
+## Como executar
+
+### Tudo em contêineres
+
+Requer só Docker. Siga a [demonstração](docs/DEMO.md): ela sobe o banco e a API e percorre o fluxo principal conferindo cada resposta.
+
+### Para desenvolver
+
+Requer Docker e Java 21.
+
+```bash
+git clone https://github.com/DaviDantass/nomisma-vault.git
+cd nomisma-vault
+cp .env.example .env          # ajuste a senha
+docker compose up -d          # sobe só o PostgreSQL
+./mvnw spring-boot:run        # no Windows: .\mvnw.cmd spring-boot:run
+```
+
+| Endereço | O que é |
+|---|---|
+| `http://localhost:8082/swagger-ui.html` | Documentação interativa |
+| `http://localhost:8082/actuator/health` | Saúde da API e do banco |
+| `http://localhost:8082/actuator/prometheus` | Métricas, com token de ADMIN |
+
+### Configuração
+
+| Variável | Uso |
+|---|---|
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Criam o primeiro administrador; a senha exige 12 caracteres. Contas existentes nunca são promovidas. |
+| `BRAPI_API_TOKEN` | Token da Brapi, necessário para a maioria dos ativos. |
+| `SPRING_PROFILES_ACTIVE=prod` | Exige `JWT_SECRET` com 32 caracteres ou mais, usa logs em JSON e desliga o Swagger. |
+| `FORWARD_HEADERS_STRATEGY=native` | Necessária atrás de um proxy reverso confiável. |
+| `POSITIONS_REBUILD=true` | Use uma vez ao atualizar um banco anterior à migration V5, para recalcular as posições. |
+
+As demais opções estão em [application.properties](src/main/resources/application.properties).
+
+## Como usar a API
+
+1. Crie a conta em `POST /api/v1/auth/register` e entre em `POST /api/v1/auth/login`.
+2. Envie `Authorization: Bearer <token>` nas demais chamadas.
+3. Crie uma carteira em `POST /api/v1/me/portfolios`.
+4. Registre compras e vendas em `/api/v1/me/portfolios/{id}/transactions`. Os ativos são cadastrados por um ADMIN.
+5. Consulte os resultados:
+
+| Rota | Resultado |
+|---|---|
+| `GET /api/v1/me/dashboard` | Patrimônio consolidado |
+| `GET /api/v1/me/portfolios/{id}/performance` | TWR, XIRR, CDI, IPCA e retorno real |
+| `GET /api/v1/me/portfolios/{id}/realized-profit` | Lucro das vendas |
+| `GET /api/v1/me/portfolios/{id}/incomes/summary` | Proventos por mês e ativo |
+| `GET /api/v1/me/portfolios/{id}/evolution` | Patrimônio dia a dia |
+
+O token de acesso dura 15 minutos. `POST /api/v1/auth/refresh` troca o refresh token, que vale uma única vez, por um novo par; `POST /api/v1/auth/logout` encerra a sessão. Trocar a senha encerra todas as sessões.
+
+Há também uma [coleção Postman](postman/NomismaVault-me.postman_collection.json).
+
+## Arquitetura
+
+Monólito modular com limites verificados no build. Os módulos conversam por contratos pequenos e eventos no próprio processo. Veja o [diagrama, as regras e as ADRs](docs/ARCHITECTURE.md).
 
 | Decisão | Ganho | Custo aceito |
 |---|---|---|
@@ -64,80 +125,31 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 | PostgreSQL real nos testes | Migrations, travas e triggers testadas de verdade | Os testes exigem Docker |
 | Limite de login em memória | Nenhuma infraestrutura extra | Vale por instância |
 
-Detalhes em [arquitetura e ADRs](docs/ARCHITECTURE.md).
+### Tecnologias
 
-## 🛠️ Tecnologias
+| Área | Tecnologia |
+|---|---|
+| Linguagem | Java 21 |
+| Framework | Spring Boot 4.1 |
+| Segurança | Spring Security, JWT e BCrypt |
+| Persistência | Spring Data JPA, Hibernate e PostgreSQL 15 |
+| Migrações | Flyway |
+| Integrações | Brapi e Banco Central (SGS) |
+| Módulos | Spring Modulith |
+| Resiliência | Resilience4j e Caffeine |
+| Observabilidade | Actuator, Micrometer e Prometheus |
+| Documentação | SpringDoc OpenAPI / Swagger UI |
+| Testes | JUnit 5, Mockito, MockMvc, Testcontainers e JaCoCo |
+| Infraestrutura | Docker, GitHub Actions e Grype |
 
-| Área              | Tecnologia |
-|-------------------| --- |
-| Linguagem         | Java 21 |
-| Framework         | Spring Boot 4.1 |
-| Segurança         | Spring Security, JWT e BCrypt |
-| Persistência      | Spring Data JPA, Hibernate e PostgreSQL 15 |
-| Migrações         | Flyway |
-| Integrações (api) | Brapi e Banco Central (SGS) |
-| Módulos           | Spring Modulith |
-| Resiliência       | Resilience4j e Caffeine |
-| Observabilidade   | Actuator, Micrometer e Prometheus |
-| Documentação      | SpringDoc OpenAPI / Swagger UI |
-| Testes            | JUnit 5, Mockito, MockMvc, Testcontainers e JaCoCo |
-| Infraestrutura    | Docker, GitHub Actions e Grype |
+### Fontes de dados
 
-## 🚀 Como executar
+- **[Brapi](https://brapi.dev/):** cotações. No plano gratuito, elas chegam com atraso de cerca de 30 minutos.
+- **[Banco Central](https://dadosabertos.bcb.gov.br/):** SELIC, CDI e IPCA.
 
-### Com PostgreSQL no Docker
+O histórico de preços guarda o que a aplicação observou a cada dia; não é uma série oficial. O projeto não é recomendação de investimento.
 
-Pré-requisitos: Docker Desktop e Java 21. Por padrão, o Compose sobe somente o banco, e a API roda pela Maven Wrapper. Para subir tudo em contêineres, siga a [demonstração](docs/DEMO.md).
-
-```bash
-git clone https://github.com/DaviDantass/nomisma-vault.git
-cd nomisma-vault
-cp .env.example .env
-```
-
-Ajuste a senha em `.env` e suba o banco:
-
-```bash
-docker compose up -d
-```
-
-Com o banco `healthy`, inicie a API:
-
-```bash
-./mvnw spring-boot:run        # Linux e macOS
-.\mvnw.cmd spring-boot:run    # Windows
-```
-
-Após a inicialização:
-
-- API: `http://localhost:8082`
-- Swagger UI: `http://localhost:8082/swagger-ui.html`
-- Health check: `http://localhost:8082/actuator/health` (falha se o banco cair)
-- Métricas Prometheus, com token de ADMIN: `http://localhost:8082/actuator/prometheus`
-
-Para criar o primeiro administrador, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` (mínimo de 12 caracteres) no `.env`. Uma conta já existente nunca é promovida.
-
-Ao atualizar um banco criado antes da migration V5, inicie a API uma vez com `POSITIONS_REBUILD=true` para recalcular as posições gravadas pela regra antiga. Históricos inválidos aparecem no log e não são alterados.
-
-Em produção, configure `SPRING_PROFILES_ACTIVE=prod` e um `JWT_SECRET` com pelo menos 32 caracteres. O projeto rejeita o segredo padrão nesse perfil.
-
-## 📚 Documentação da API
-
-Com a aplicação em execução, o Swagger UI apresenta os contratos e permite testar autenticação, perfil, carteiras, investimentos, transações, ativos, categorias, alertas, dashboard e dados de mercado.
-
-O fluxo principal é:
-
-1. `POST /api/v1/auth/register` e `POST /api/v1/auth/login`.
-2. Configure `Authorization: Bearer <token>`.
-3. Crie uma carteira em `POST /api/v1/me/portfolios`.
-4. Como ADMIN, cadastre categoria e ativo; como usuário, registre compras ou vendas em `/api/v1/me/portfolios/{portfolioId}/transactions`.
-5. Consulte `GET /api/v1/me/dashboard` e gerencie alertas em `/api/v1/me/alerts`.
-
-Para uma apresentação guiada, importe [a coleção Postman](postman/NomismaVault-me.postman_collection.json) e rode o [roteiro de demonstração](docs/DEMO.md).
-
-O login devolve um token de acesso (15 minutos) e um refresh token de uso único. `POST /api/v1/auth/refresh` troca o par e `POST /api/v1/auth/logout` encerra a sessão. Trocar a senha encerra todas as sessões. O Swagger fica desligado no perfil `prod`, salvo com `SWAGGER_ENABLED=true`.
-
-## 🧪 Testes
+## Qualidade
 
 ```bash
 ./mvnw verify        # Linux e macOS
@@ -150,12 +162,6 @@ Os testes de integração sobem um PostgreSQL descartável com Testcontainers, p
 
 No CI, a imagem Docker também é construída, exercitada pelo [roteiro de demonstração](docs/DEMO.md) e recusada se tiver vulnerabilidade alta ou crítica com correção disponível.
 
-## 🏗️ Arquitetura
-
-Veja [módulos, limites e decisões](docs/ARCHITECTURE.md).
-
-O domínio financeiro não depende diretamente da Brapi. `Asset.currentPrice` representa a última cotação conhecida e `PriceHistory` representa snapshots observados pelo NomismaVault, não uma série histórica oficial completa.
-
-## 📄 Licença
+## Licença
 
 Distribuído sob a licença MIT. Consulte [LICENSE](LICENSE) para mais informações.
