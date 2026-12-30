@@ -12,31 +12,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.davidantasdev.nomismavault.PostgresIntegrationTest;
+import com.davidantasdev.nomismavault.ApiTestSupport;
 import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
 import com.davidantasdev.nomismavault.exception.MarketDataUnavailableException;
 import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider;
-import com.davidantasdev.nomismavault.marketdata.provider.MarketDataProvider;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-@AutoConfigureMockMvc
-class NomismaVaultE2ETest extends PostgresIntegrationTest {
-
-  @Autowired private MockMvc mockMvc;
-
-  @MockitoBean private MarketDataProvider marketDataProvider;
-
-  @MockitoBean private EconomicIndicatorProvider economicIndicatorProvider;
+class NomismaVaultE2ETest extends ApiTestSupport {
 
   @Test
   void rootHealthAndCurrentUserPortfolioRoutesWorkWithoutUserIdInUrl() throws Exception {
@@ -275,7 +263,7 @@ class NomismaVaultE2ETest extends PostgresIntegrationTest {
   void protectedResourcesRejectInvalidToken() throws Exception {
     mockMvc
         .perform(get("/categories").header("Authorization", "Bearer invalid-token"))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

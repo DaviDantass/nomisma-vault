@@ -1,21 +1,16 @@
 package com.davidantasdev.nomismavault.controller;
 
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.davidantasdev.nomismavault.PostgresIntegrationTest;
+import com.davidantasdev.nomismavault.ApiTestSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
-@AutoConfigureMockMvc
-class ApiIntegrationTest extends PostgresIntegrationTest {
-
-  @Autowired private MockMvc mockMvc;
+class ApiIntegrationTest extends ApiTestSupport {
 
   @Test
   void healthEndpointIsPublicAndReportsServiceStatus() throws Exception {
@@ -29,7 +24,7 @@ class ApiIntegrationTest extends PostgresIntegrationTest {
 
   @Test
   void protectedEndpointRejectsAnonymousRequest() throws Exception {
-    mockMvc.perform(get("/users/1/portfolios/paginated")).andExpect(status().isForbidden());
+    mockMvc.perform(get("/users/1/portfolios/paginated")).andExpect(status().isUnauthorized());
   }
 
   @Test
@@ -44,7 +39,7 @@ class ApiIntegrationTest extends PostgresIntegrationTest {
                                 """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors").isArray())
-        .andExpect(jsonPath("$.fieldErrors.length()").value(3));
+        .andExpect(jsonPath("$.fieldErrors[*].field", hasItems("name", "email", "password")));
   }
 
   @Test

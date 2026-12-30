@@ -1,0 +1,78 @@
+package com.davidantasdev.nomismavault;
+
+import com.davidantasdev.nomismavault.entity.User;
+import com.davidantasdev.nomismavault.entity.enums.Role;
+import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider;
+import com.davidantasdev.nomismavault.marketdata.provider.MarketDataProvider;
+import com.davidantasdev.nomismavault.repository.UserRepository;
+import com.davidantasdev.nomismavault.security.TokenService;
+import com.jayway.jsonpath.JsonPath;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/** Shared helpers for HTTP tests. External providers are always mocked. */
+@AutoConfigureMockMvc
+public abstract class ApiTestSupport extends PostgresIntegrationTest {
+
+  protected static final String PASSWORD = "StrongPass123";
+
+  @Autowired protected MockMvc mockMvc;
+  @Autowired protected JdbcTemplate jdbcTemplate;
+  @Autowired protected UserRepository userRepository;
+  @Autowired protected PasswordEncoder passwordEncoder;
+  @Autowired protected TokenService tokenService;
+
+  @MockitoBean protected MarketDataProvider marketDataProvider;
+  @MockitoBean protected EconomicIndicatorProvider economicIndicatorProvider;
+
+  protected record TestUser(long id, String email, String token) {}
+
+  protected TestUser newUser() {
+    return createUser(Role.USER);
+  }
+
+  protected TestUser newAdmin() {
+    return createUser(Role.ADMIN);
+  }
+
+  protected static String unique(String prefix) {
+    return prefix + System.nanoTime();
+  }
+
+  /** Sends a request; token and body may be null. */
+  protected ResultActions call(HttpMethod method, String path, String token, String body)
+      throws Exception {
+    var request = MockMvcRequestBuilders.request(method, path);
+    if (token != null) {
+      request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+    }
+    if (body != null) {
+      request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+    return mockMvc.perform(request);
+  }
+
+  protected static long idOf(ResultActions result) throws Exception {
+    Number id = JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id");
+    return id.longValue();
+  }
+
+  private TestUser createUser(Role role) {
+    User user = new User();
+    user.setName("Test " + role);
+    user.setEmail(unique("user.") + "@example.com");
+    user.setPassword(passwordEncoder.encode(PASSWORD));
+    user.setRole(role);
+    userRepository.save(user);
+    return new TestUser(user.getId(), user.getEmail(), tokenService.generateToken(user));
+  }
+}

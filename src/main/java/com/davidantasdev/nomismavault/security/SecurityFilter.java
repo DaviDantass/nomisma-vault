@@ -5,6 +5,8 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Optional;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -12,6 +14,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
+
+  private static final String BEARER_PREFIX = "Bearer ";
 
   private final TokenService tokenService;
   private final UserRepository userRepository;
@@ -25,30 +29,24 @@ public class SecurityFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
-    var tokenJWT = extractToken(request);
-    if (tokenJWT != null) {
-      try {
-        var subject = tokenService.getSubject(tokenJWT);
-        var user = userRepository.findByEmail(subject).orElse(null);
-        if (user != null) {
-          var authentication =
-              new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-          SecurityContextHolder.getContext().setAuthentication(authentication);
-        }
-      } catch (RuntimeException exception) {
-        SecurityContextHolder.clearContext();
-        response.sendError(HttpServletResponse.SC_FORBIDDEN, "Invalid or expired JWT token");
-        return;
-      }
-    }
+    extractToken(request)
+        .flatMap(tokenService::findUserId)
+        .flatMap(userRepository::findById)
+        .ifPresent(
+            user ->
+                SecurityContextHolder.getContext()
+                    .setAuthentication(
+                        new UsernamePasswordAuthenticationToken(
+                            user, null, user.getAuthorities())));
     filterChain.doFilter(request, response);
   }
 
-  private String extractToken(HttpServletRequest request) {
-    var authorizationHeader = request.getHeader("Authorization");
-    if (authorizationHeader != null) {
-      return authorizationHeader.replace("Bearer ", "");
+  /** Sem token válido a requisição segue anônima, e as rotas protegidas respondem 401. */
+  private Optional<String> extractToken(HttpServletRequest request) {
+    String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+    if (header == null || !header.startsWith(BEARER_PREFIX)) {
+      return Optional.empty();
     }
-    return null;
+    return Optional.of(header.substring(BEARER_PREFIX.length()));
   }
 }

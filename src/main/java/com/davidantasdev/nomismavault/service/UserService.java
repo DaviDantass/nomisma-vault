@@ -1,5 +1,6 @@
 package com.davidantasdev.nomismavault.service;
 
+import com.davidantasdev.nomismavault.dto.request.ProfileUpdateRequest;
 import com.davidantasdev.nomismavault.dto.request.UserRequest;
 import com.davidantasdev.nomismavault.dto.response.UserResponse;
 import com.davidantasdev.nomismavault.entity.User;
@@ -7,6 +8,7 @@ import com.davidantasdev.nomismavault.exception.BusinessException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.UserMapper;
 import com.davidantasdev.nomismavault.repository.UserRepository;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,7 +50,7 @@ public class UserService {
     if (userRequest == null) {
       throw new IllegalArgumentException("UserRequest não pode ser null");
     }
-    String email = userRequest.email().trim().toLowerCase();
+    String email = userRequest.email().trim().toLowerCase(Locale.ROOT);
     if (userRepository.existsByEmail(email)) {
       throw new BusinessException("Email já cadastrado: " + email);
     }
@@ -61,40 +63,36 @@ public class UserService {
   }
 
   @Transactional
-  public UserResponse updateUser(Long id, UserRequest userRequest) {
-
-    if (userRequest == null) {
-      throw new IllegalArgumentException("UserRequest não pode ser null");
-    }
-
+  public UserResponse updateProfile(Long id, ProfileUpdateRequest request) {
     User user =
         userRepository
             .findById(id)
             .orElseThrow(
                 () -> new ResourceNotFoundException("Usuario nao encontrado com ID: " + id));
 
-    String newEmail = null;
-    if (userRequest.email() != null && !userRequest.email().isBlank()) {
-      newEmail = userRequest.email().trim().toLowerCase();
+    String email = request.email().trim().toLowerCase(Locale.ROOT);
+    boolean emailChanged = !user.getEmail().equals(email);
+    boolean passwordChanged = request.newPassword() != null;
 
-      if (!user.getEmail().equalsIgnoreCase(newEmail) && userRepository.existsByEmail(newEmail)) {
-        throw new BusinessException("Email já está em uso");
-      }
+    if (emailChanged || passwordChanged) {
+      requireCurrentPassword(user, request.currentPassword());
+    }
+    if (emailChanged && userRepository.existsByEmail(email)) {
+      throw new BusinessException("Email já está em uso");
     }
 
-    userMapper.updateEntityFromRequest(userRequest, user);
-
-    if (newEmail != null) {
-      user.setEmail(newEmail);
+    user.setName(request.name().trim());
+    user.setEmail(email);
+    if (passwordChanged) {
+      user.setPassword(passwordEncoder.encode(request.newPassword()));
     }
-    if (user.getName() != null) {
-      user.setName(user.getName().trim());
-    }
-    if (userRequest.password() != null && !userRequest.password().isBlank()) {
-      user.setPassword(passwordEncoder.encode(userRequest.password()));
-    }
-
     return userMapper.toResponse(user);
+  }
+
+  private void requireCurrentPassword(User user, String currentPassword) {
+    if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+      throw new BusinessException("Senha atual incorreta");
+    }
   }
 
   @Transactional

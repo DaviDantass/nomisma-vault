@@ -1,21 +1,23 @@
 package com.davidantasdev.nomismavault.service;
 
 import com.davidantasdev.nomismavault.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Locale;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class AuthenticationService implements UserDetailsService {
 
-  @Autowired private UserRepository userRepository;
+  private final UserRepository userRepository;
 
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
     return userRepository
-        .findByEmail(email)
-        .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+        .findByEmail(email.trim().toLowerCase(Locale.ROOT))
+        .orElseThrow(() -> new UsernameNotFoundException("User not found"));
   }
 }

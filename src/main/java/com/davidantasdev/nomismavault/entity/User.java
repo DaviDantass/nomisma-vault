@@ -1,5 +1,6 @@
 package com.davidantasdev.nomismavault.entity;
 
+import com.davidantasdev.nomismavault.entity.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -33,6 +34,10 @@ public class User implements UserDetails {
   @Column(name = "password", length = 255, nullable = false)
   @NotBlank(message = "Password is required")
   private String password;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "role", length = 20, nullable = false)
+  private Role role = Role.USER;
 
   @Column(name = "created_at", updatable = false)
   @CreationTimestamp
@@ -95,6 +100,14 @@ public class User implements UserDetails {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  public Role getRole() {
+    return role;
+  }
+
+  public void setRole(Role role) {
+    this.role = role;
   }
 
   public LocalDateTime getCreatedAt() {
@@ -162,7 +175,7 @@ public class User implements UserDetails {
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+    return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
   }
 
   @Override

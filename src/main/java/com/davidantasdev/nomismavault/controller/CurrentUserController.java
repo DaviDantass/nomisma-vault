@@ -1,6 +1,6 @@
 package com.davidantasdev.nomismavault.controller;
 
-import com.davidantasdev.nomismavault.dto.request.UserRequest;
+import com.davidantasdev.nomismavault.dto.request.ProfileUpdateRequest;
 import com.davidantasdev.nomismavault.dto.response.UserResponse;
 import com.davidantasdev.nomismavault.security.AuthenticatedUserProvider;
 import com.davidantasdev.nomismavault.service.UserService;
@@ -31,8 +31,9 @@ public class CurrentUserController {
   }
 
   @PutMapping
-  public ResponseEntity<UserResponse> updateProfile(@Valid @RequestBody UserRequest request) {
-    return ResponseEntity.ok(userService.updateUser(currentUserId(), request));
+  public ResponseEntity<UserResponse> updateProfile(
+      @Valid @RequestBody ProfileUpdateRequest request) {
+    return ResponseEntity.ok(userService.updateProfile(currentUserId(), request));
   }
 
   @DeleteMapping

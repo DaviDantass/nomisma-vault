@@ -9,6 +9,4 @@ public record AuthenticationRequest(
         @Email(message = "Invalid email")
         @Size(max = 100, message = "Email must not exceed 100 characters")
         String email,
-    @NotBlank(message = "Password is required")
-        @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
-        String password) {}
+    @NotBlank(message = "Password is required") String password) {}
