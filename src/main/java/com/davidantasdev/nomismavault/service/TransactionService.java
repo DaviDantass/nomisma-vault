@@ -73,6 +73,10 @@ public class TransactionService {
             .findById(request.assetId())
             .orElseThrow(() -> new ResourceNotFoundException("Asset not found"));
 
+    if (request.type() == TransactionType.BUY && !asset.isActive()) {
+      throw new BusinessException("Ativo desativado não aceita novas compras");
+    }
+
     Investment investment =
         investmentRepository
             .findByPortfolioAndAssetForUpdate(portfolio, asset)

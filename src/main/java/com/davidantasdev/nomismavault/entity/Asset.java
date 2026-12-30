@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -50,17 +49,9 @@ public class Asset {
   @CreationTimestamp
   private LocalDateTime createdAt;
 
-  @OneToMany(mappedBy = "asset", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<Investment> investments;
-
-  @OneToMany(mappedBy = "asset", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<Transaction> transactions;
-
-  @OneToMany(mappedBy = "asset", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<PriceHistory> priceHistories;
-
-  @OneToMany(mappedBy = "asset", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  private List<PriceAlert> priceAlerts;
+  /** Ativos em uso são desativados em vez de excluídos: aceitam venda, mas não nova compra. */
+  @Column(name = "active", nullable = false)
+  private boolean active = true;
 
   public Asset() {}
 
@@ -102,6 +93,14 @@ public class Asset {
     this.category = category;
   }
 
+  public boolean isActive() {
+    return active;
+  }
+
+  public void setActive(boolean active) {
+    this.active = active;
+  }
+
   public BigDecimal getCurrentPrice() {
     return currentPrice;
   }
@@ -118,38 +117,6 @@ public class Asset {
 
   public LocalDateTime getLastUpdate() {
     return lastUpdate;
-  }
-
-  public List<Investment> getInvestments() {
-    return investments;
-  }
-
-  public void setInvestments(List<Investment> investments) {
-    this.investments = investments;
-  }
-
-  public List<Transaction> getTransactions() {
-    return transactions;
-  }
-
-  public void setTransactions(List<Transaction> transactions) {
-    this.transactions = transactions;
-  }
-
-  public List<PriceHistory> getPriceHistories() {
-    return priceHistories;
-  }
-
-  public void setPriceHistories(List<PriceHistory> priceHistories) {
-    this.priceHistories = priceHistories;
-  }
-
-  public List<PriceAlert> getPriceAlerts() {
-    return priceAlerts;
-  }
-
-  public void setPriceAlerts(List<PriceAlert> priceAlerts) {
-    this.priceAlerts = priceAlerts;
   }
 
   public void setLastUpdate(LocalDateTime lastUpdate) {

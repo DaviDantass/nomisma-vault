@@ -5,6 +5,7 @@ import com.davidantasdev.nomismavault.dto.response.PriceAlertResponse;
 import com.davidantasdev.nomismavault.entity.Asset;
 import com.davidantasdev.nomismavault.entity.PriceAlert;
 import com.davidantasdev.nomismavault.entity.User;
+import com.davidantasdev.nomismavault.exception.BusinessException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.PriceAlertMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
@@ -67,6 +68,9 @@ public class PriceAlertService {
         assetRepository
             .findById(request.assetId())
             .orElseThrow(() -> new ResourceNotFoundException("Asset not found"));
+    if (!asset.isActive()) {
+      throw new BusinessException("Ativo desativado não aceita novos alertas");
+    }
     PriceAlert alert = priceAlertMapper.toEntity(request);
     alert.setUser(user);
     alert.setAsset(asset);

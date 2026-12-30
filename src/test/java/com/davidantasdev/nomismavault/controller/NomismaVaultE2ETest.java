@@ -92,7 +92,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/categories")
-                    .header("Authorization", "Bearer " + owner.token())
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"Alert category " + suffix + "\",\"riskLevel\":\"LOW\"}"))
             .andExpect(status().isCreated())
@@ -103,7 +103,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/assets")
-                    .header("Authorization", "Bearer " + owner.token())
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         "{\"ticker\":\"AL"
@@ -204,7 +204,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/categories")
-                    .header("Authorization", "Bearer " + token)
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         "{\"name\":\"E2E Category "
@@ -219,7 +219,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/assets")
-                    .header("Authorization", "Bearer " + token)
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         "{\"ticker\":\"E2E"
@@ -240,7 +240,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
     mockMvc
         .perform(
             put("/assets/" + assetId)
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + newAdmin().token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"ticker\":\"E2E"
@@ -252,7 +252,8 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         .andExpect(jsonPath("$.name").value("Updated Asset"));
 
     mockMvc
-        .perform(delete("/assets/" + assetId).header("Authorization", "Bearer " + token))
+        .perform(
+            delete("/assets/" + assetId).header("Authorization", "Bearer " + newAdmin().token()))
         .andExpect(status().isNoContent());
     mockMvc
         .perform(get("/assets/" + assetId).header("Authorization", "Bearer " + token))
@@ -349,7 +350,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/categories")
-                    .header("Authorization", "Bearer " + owner.token())
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"Trading " + suffix + "\",\"riskLevel\":\"HIGH\"}"))
             .andExpect(status().isCreated())
@@ -360,7 +361,7 @@ class NomismaVaultE2ETest extends ApiTestSupport {
         mockMvc
             .perform(
                 post("/assets")
-                    .header("Authorization", "Bearer " + owner.token())
+                    .header("Authorization", "Bearer " + newAdmin().token())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         "{\"ticker\":\"TR"

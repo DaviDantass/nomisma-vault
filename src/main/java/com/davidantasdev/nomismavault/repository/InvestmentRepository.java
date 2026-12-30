@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface InvestmentRepository extends JpaRepository<Investment, Long> {
+  boolean existsByAsset(Asset asset);
+
   Page<Investment> findAllByPortfolio(Portfolio portfolio, Pageable pageable);
 
   List<Investment> findAllByPortfolio(Portfolio portfolio);

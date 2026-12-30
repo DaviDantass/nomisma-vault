@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PriceAlertRepository extends JpaRepository<PriceAlert, Long> {
 
+  boolean existsByAsset(Asset asset);
+
   long countByUserAndIsActive(User user, Boolean isActive);
 
   Page<PriceAlert> findAllByUser(User user, Pageable pageable);
@@ -23,7 +25,6 @@ public interface PriceAlertRepository extends JpaRepository<PriceAlert, Long> {
   List<PriceAlert> findByAssetAndIsActiveTrue(Asset asset);
 
   Optional<PriceAlert> findByIdAndUserId(Long id, Long userId);
-  ;
 
   @Query("select distinct alert.asset from PriceAlert alert where alert.isActive = true")
   List<Asset> findDistinctAssetsWithActiveAlerts();

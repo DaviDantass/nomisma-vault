@@ -10,6 +10,7 @@ public record AssetResponse(
     String name,
     String categoryName,
     RiskLevel riskLevel,
+    boolean active,
     BigDecimal currentPrice,
     LocalDateTime lastUpdate,
     LocalDateTime createdAt) {}

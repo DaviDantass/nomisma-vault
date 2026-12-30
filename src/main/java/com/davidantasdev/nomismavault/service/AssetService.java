@@ -9,25 +9,24 @@ import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.AssetMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
 import com.davidantasdev.nomismavault.repository.InvestmentCategoryRepository;
+import com.davidantasdev.nomismavault.repository.InvestmentRepository;
+import com.davidantasdev.nomismavault.repository.PriceAlertRepository;
+import com.davidantasdev.nomismavault.repository.TransactionRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class AssetService {
   private final AssetRepository assetRepository;
   private final InvestmentCategoryRepository investmentCategoryRepository;
+  private final TransactionRepository transactionRepository;
+  private final InvestmentRepository investmentRepository;
+  private final PriceAlertRepository priceAlertRepository;
   private final AssetMapper assetMapper;
-
-  public AssetService(
-      AssetRepository assetRepository,
-      InvestmentCategoryRepository investmentCategoryRepository,
-      AssetMapper assetMapper) {
-    this.assetRepository = assetRepository;
-    this.investmentCategoryRepository = investmentCategoryRepository;
-    this.assetMapper = assetMapper;
-  }
 
   @Transactional(readOnly = true)
   public List<AssetResponse> findAll() {
@@ -96,12 +95,16 @@ public class AssetService {
     asset.setTicker(assetData.getTicker());
     asset.setName(assetData.getName());
     asset.setCategory(category);
+    if (request.active() != null) {
+      asset.setActive(request.active());
+    }
     asset.setCurrentPrice(assetData.getCurrentPrice());
     asset.setLastUpdate(LocalDateTime.now());
 
     return assetMapper.toResponse(asset);
   }
 
+  /** Exclui um ativo nunca usado; com histórico, apenas o desativa. */
   @Transactional
   public void delete(Long id) {
     Asset asset =
@@ -109,6 +112,16 @@ public class AssetService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Asset não encontrado"));
 
-    assetRepository.delete(asset);
+    if (isInUse(asset)) {
+      asset.setActive(false);
+    } else {
+      assetRepository.delete(asset);
+    }
+  }
+
+  private boolean isInUse(Asset asset) {
+    return transactionRepository.existsByAsset(asset)
+        || investmentRepository.existsByAsset(asset)
+        || priceAlertRepository.existsByAsset(asset);
   }
 }

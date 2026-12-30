@@ -33,7 +33,8 @@ class AssetServiceTest {
 
   @Test
   void createAssociatesCategoryAndSetsLastUpdate() {
-    AssetRequest request = new AssetRequest("PETR4", "Petrobras", 1L, new BigDecimal("35.50"));
+    AssetRequest request =
+        new AssetRequest("PETR4", "Petrobras", 1L, new BigDecimal("35.50"), null);
     Asset asset = new Asset();
     InvestmentCategory category = new InvestmentCategory();
     asset.setTicker("PETR4");
@@ -52,7 +53,7 @@ class AssetServiceTest {
 
   @Test
   void createRejectsDuplicateTicker() {
-    AssetRequest request = new AssetRequest("PETR4", "Petrobras", 1L, BigDecimal.TEN);
+    AssetRequest request = new AssetRequest("PETR4", "Petrobras", 1L, BigDecimal.TEN, null);
     Asset asset = new Asset();
     when(assetMapper.toEntity(request)).thenReturn(asset);
     asset.setTicker("PETR4");
@@ -64,7 +65,7 @@ class AssetServiceTest {
 
   @Test
   void createRejectsUnknownCategory() {
-    AssetRequest request = new AssetRequest("PETR4", "Petrobras", 99L, BigDecimal.TEN);
+    AssetRequest request = new AssetRequest("PETR4", "Petrobras", 99L, BigDecimal.TEN, null);
     Asset asset = new Asset();
     when(assetMapper.toEntity(request)).thenReturn(asset);
     asset.setTicker("PETR4");

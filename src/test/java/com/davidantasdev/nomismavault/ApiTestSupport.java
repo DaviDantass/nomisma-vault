@@ -66,6 +66,38 @@ public abstract class ApiTestSupport extends PostgresIntegrationTest {
     return id.longValue();
   }
 
+  protected long newAsset(String price) throws Exception {
+    String body =
+        "{\"ticker\":\"%s\",\"name\":\"Test asset\",\"categoryId\":1,\"currentPrice\":%s}"
+            .formatted(unique("T"), price);
+    return idOf(call(HttpMethod.POST, "/assets", newAdmin().token(), body));
+  }
+
+  protected long newPortfolio(TestUser user) throws Exception {
+    String body = "{\"name\":\"%s\"}".formatted(unique("Portfolio "));
+    return idOf(call(HttpMethod.POST, "/me/portfolios", user.token(), body));
+  }
+
+  protected ResultActions trade(
+      TestUser user,
+      long portfolioId,
+      long assetId,
+      String type,
+      String quantity,
+      String price,
+      String date,
+      String fees)
+      throws Exception {
+    String body =
+        """
+        {"portfolioId":%d,"assetId":%d,"type":"%s","quantity":%s,"price":%s,
+         "transactionDate":"%s","fees":%s}
+        """
+            .formatted(portfolioId, assetId, type, quantity, price, date, fees);
+    return call(
+        HttpMethod.POST, "/portfolios/" + portfolioId + "/transactions", user.token(), body);
+  }
+
   private TestUser createUser(Role role) {
     User user = new User();
     user.setName("Test " + role);

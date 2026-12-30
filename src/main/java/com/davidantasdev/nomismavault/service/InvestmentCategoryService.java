@@ -6,21 +6,19 @@ import com.davidantasdev.nomismavault.entity.InvestmentCategory;
 import com.davidantasdev.nomismavault.exception.BusinessException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.InvestmentCategoryMapper;
+import com.davidantasdev.nomismavault.repository.AssetRepository;
 import com.davidantasdev.nomismavault.repository.InvestmentCategoryRepository;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class InvestmentCategoryService {
   private final InvestmentCategoryRepository categoryRepository;
+  private final AssetRepository assetRepository;
   private final InvestmentCategoryMapper categoryMapper;
-
-  public InvestmentCategoryService(
-      InvestmentCategoryRepository categoryRepository, InvestmentCategoryMapper categoryMapper) {
-    this.categoryRepository = categoryRepository;
-    this.categoryMapper = categoryMapper;
-  }
 
   public List<InvestmentCategoryResponse> findAll() {
     return categoryMapper.toResponseList(categoryRepository.findAll());
@@ -76,6 +74,9 @@ public class InvestmentCategoryService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("category not found"));
 
+    if (assetRepository.existsByCategory(category)) {
+      throw new BusinessException("Categoria em uso não pode ser excluída");
+    }
     categoryRepository.delete(category);
   }
 }
