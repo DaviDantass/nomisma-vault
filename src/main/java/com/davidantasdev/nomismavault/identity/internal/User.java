@@ -114,15 +114,11 @@ public class User implements UserDetails {
     return sessionVersion;
   }
 
-  /** Encerra todas as sessões abertas, inclusive a atual. */
   public void invalidateSessions() {
     sessionVersion++;
   }
 
-  /**
-   * Apaga os dados pessoais e bloqueia o acesso, mantendo o id que as transações referenciam. O
-   * endereço é aleatório para que ninguém possa ocupá-lo antes e impedir a exclusão.
-   */
+  /** The random address keeps anyone from registering it first and blocking the deletion. */
   public void anonymize(LocalDateTime when) {
     this.name = "Conta excluída";
     this.email = "deleted-" + UUID.randomUUID() + "@deleted.invalid";

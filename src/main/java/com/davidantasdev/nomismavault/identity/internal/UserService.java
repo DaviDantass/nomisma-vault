@@ -78,7 +78,7 @@ public class UserService {
     }
   }
 
-  /** Remove os dados pessoais e preserva, sem identificação, o histórico financeiro. */
+  /** Keeps the financial history without identifying its owner. */
   @Transactional
   public void deleteAccount(Long id) {
     LocalDateTime now = LocalDateTime.now(clock);
@@ -89,7 +89,7 @@ public class UserService {
         .anonymize(now);
   }
 
-  /** O BCrypt aceita até 72 bytes; caracteres acentuados ocupam mais de um. */
+  /** BCrypt accepts at most 72 bytes, and accented characters take more than one. */
   private String encode(String password) {
     if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
       throw new BusinessException("Senha muito longa");

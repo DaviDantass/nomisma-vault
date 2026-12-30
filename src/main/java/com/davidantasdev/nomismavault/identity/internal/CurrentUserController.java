@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Perfil do usuário autenticado, sem ids expostos na URL. */
 @RestController
 @RequestMapping("/api/v1/me")
 @RequiredArgsConstructor

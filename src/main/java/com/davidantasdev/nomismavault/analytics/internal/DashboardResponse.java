@@ -4,7 +4,6 @@ import com.davidantasdev.nomismavault.portfolio.PortfolioSummaryResponse;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Visão consolidada das carteiras do usuário autenticado. */
 public record DashboardResponse(
     int portfoliosCount,
     int activeAlertsCount,

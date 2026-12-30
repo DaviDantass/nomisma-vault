@@ -16,5 +16,20 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build: .
+    image: nomisma-vault:local
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:8082:8082"
+
 volumes:
   postgres_data:

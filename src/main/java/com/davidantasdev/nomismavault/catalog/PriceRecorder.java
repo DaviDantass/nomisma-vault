@@ -12,10 +12,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Registra um preço observado: atualiza a última cotação e o histórico do dia e avisa os demais
- * módulos.
- */
 @Service
 @RequiredArgsConstructor
 public class PriceRecorder {
@@ -25,7 +21,6 @@ public class PriceRecorder {
   private final ApplicationEventPublisher events;
   private final Clock clock;
 
-  /** O histórico guarda um preço por dia: o último observado. */
   @Transactional
   public void record(Long assetId, BigDecimal price) {
     LocalDateTime now = LocalDateTime.now(clock);

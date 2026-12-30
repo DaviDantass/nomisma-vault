@@ -21,11 +21,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Traduz exceções para {@link ProblemDetail} (RFC 9457).
- *
- * <p>Só o que é realmente inesperado vira 500; a causa vai para o log, nunca para o cliente.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -73,7 +68,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.BAD_REQUEST, ex.getMessage());
   }
 
-  /** O limite atingido é o nosso com o provedor, não o do cliente; por isso não é 429. */
+  /** The exhausted quota is ours, not the client's, hence 503 instead of 429. */
   @ExceptionHandler({MarketDataUnavailableException.class, MarketDataRateLimitException.class})
   ProblemDetail handleProviderFailure(RuntimeException ex) {
     return problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
@@ -97,7 +92,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .toList());
   }
 
-  /** Última defesa: duas requisições simultâneas podem passar pela mesma verificação prévia. */
+  /** Concurrent requests can both pass the checks made in Java. */
   @ExceptionHandler(DataIntegrityViolationException.class)
   ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
     String state =
@@ -133,7 +128,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return new ResponseEntity<>(body, headers, status);
   }
 
-  /** Erros do próprio Spring MVC: JSON malformado, tipo errado, rota ou método inexistente. */
   @Override
   protected ResponseEntity<Object> handleExceptionInternal(
       Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

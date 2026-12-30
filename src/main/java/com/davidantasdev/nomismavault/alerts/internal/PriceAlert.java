@@ -10,9 +10,7 @@ import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
 
-/**
- * Atualiza só as colunas alteradas: editar o preço alvo não pode reativar um alerta já disparado.
- */
+/** Updating only changed columns keeps a price edit from reactivating a fired alert. */
 @Entity
 @DynamicUpdate
 @Table(name = "price_alerts")

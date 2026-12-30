@@ -15,7 +15,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Os horários e limites padrão cabem em 1.000 consultas por mês; veja application.properties. */
 @Component
 public class PriceUpdateScheduler {
 

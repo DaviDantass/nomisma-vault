@@ -32,11 +32,7 @@ public class InvestmentService {
     this.portfolioAccessService = portfolioAccessService;
   }
 
-  /**
-   * Calcula o P&amp;L usando a cotação atual quando disponível. Se o provedor de mercado falhar, a
-   * posição continua consultável com a última cotação persistida no ativo; sem ela, o preço médio
-   * evita interromper a consulta.
-   */
+  /** Falls back to the last known price, then to the average price, when the provider fails. */
   @Transactional(readOnly = true)
   public InvestmentWithPnLResponse getInvestmentWithPnL(Long portfolioId, Long investmentId) {
     Portfolio portfolio = portfolioAccessService.getOwnedPortfolio(portfolioId);

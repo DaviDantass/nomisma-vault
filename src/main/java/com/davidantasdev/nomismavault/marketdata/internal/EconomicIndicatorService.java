@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-/** Traduz indicadores suportados em séries do Banco Central sem expor códigos de infraestrutura. */
 @Service
 @RequiredArgsConstructor
 public class EconomicIndicatorService {

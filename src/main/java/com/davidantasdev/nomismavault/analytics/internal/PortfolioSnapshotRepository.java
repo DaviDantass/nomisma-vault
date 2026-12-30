@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PortfolioSnapshotRepository extends JpaRepository<PortfolioSnapshot, Long> {
 
-  /** Mantém o primeiro snapshot do dia; repetir a chamada, até em paralelo, não tem efeito. */
+  /** Idempotent, even under concurrent calls. */
   @Modifying
   @Query(
       value =

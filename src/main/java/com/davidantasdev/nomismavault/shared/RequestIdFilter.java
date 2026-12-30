@@ -13,7 +13,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Dá um id a cada requisição, para achar nos logs tudo o que aconteceu nela. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestIdFilter extends OncePerRequestFilter {
@@ -21,7 +20,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
   static final String HEADER = "X-Request-Id";
   private static final String MDC_KEY = "requestId";
 
-  /** Valores livres permitiriam forjar linhas de log. */
+  /** Free-form values would allow forged log lines. */
   private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
   @Override

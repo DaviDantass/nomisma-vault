@@ -3,7 +3,6 @@ package com.davidantasdev.nomismavault.shared;
 import java.util.List;
 import org.springframework.data.domain.Page;
 
-/** Contrato estável para coleções paginadas expostas pela API. */
 public record PageResponse<T>(
     List<T> content,
     int page,

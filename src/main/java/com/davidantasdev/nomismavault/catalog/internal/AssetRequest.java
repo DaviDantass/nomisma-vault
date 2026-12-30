@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
-/** {@code active} é opcional; sem valor, a situação atual do ativo é mantida. */
+/** A missing {@code active} keeps the current status. */
 public record AssetRequest(
     @NotBlank(message = "Ticker não pode ser vazio")
         @Size(max = 20, message = "Ticker deve ter no máximo 20 caracteres")

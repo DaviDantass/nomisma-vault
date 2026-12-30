@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** A senha atual é obrigatória somente para trocar o e-mail ou a senha. */
+/** The current password is required only to change the e-mail or password. */
 public record ProfileUpdateRequest(
     @NotBlank(message = "Nome não pode ser vazio")
         @Size(max = 100, message = "Nome deve ter no máximo 100 caracteres")

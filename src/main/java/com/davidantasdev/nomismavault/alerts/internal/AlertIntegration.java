@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** Liga os alertas aos eventos e contratos dos outros módulos. */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -42,10 +41,7 @@ class AlertIntegration implements AssetUsage, MonitoredAssets, AlertCounter {
     return Math.toIntExact(priceAlertRepository.countByUserIdAndIsActiveTrue(userId));
   }
 
-  /**
-   * Roda depois que o preço foi salvo, em outra transação: uma falha aqui não desfaz o preço. Se o
-   * disparo se perder, a próxima cotação avalia o alerta de novo.
-   */
+  /** Runs after commit so that a failure cannot discard the price; the next quote retries it. */
   @TransactionalEventListener
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void on(PriceUpdated event) {

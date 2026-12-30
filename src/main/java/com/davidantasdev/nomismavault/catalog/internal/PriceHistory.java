@@ -12,12 +12,7 @@ import java.util.Objects;
 @Table(
     name = "price_history",
     uniqueConstraints = {@UniqueConstraint(columnNames = {"asset_id", "date"})})
-/**
- * Snapshot diário da cotação observada pelo NomismaVault.
- *
- * <p>Não representa uma série histórica oficial completa do mercado. A restrição única por ativo e
- * data preserva uma observação por dia.
- */
+/** Prices observed by this system, not an official market series. */
 public class PriceHistory {
 
   @Id

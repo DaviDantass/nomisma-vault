@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** Falha rapidamente se produção estiver configurada com segredo JWT inseguro. */
 @Component
 @Profile("prod")
 public class ProductionSecurityValidator {

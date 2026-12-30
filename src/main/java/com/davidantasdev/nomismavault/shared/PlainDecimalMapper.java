@@ -2,7 +2,7 @@ package com.davidantasdev.nomismavault.shared;
 
 import java.math.BigDecimal;
 
-/** Aplicada pelo MapStruct a todo BigDecimal: a API não expõe os zeros da escala do banco. */
+/** Hides the zero padding of the database scale in API responses. */
 public final class PlainDecimalMapper {
 
   private PlainDecimalMapper() {}

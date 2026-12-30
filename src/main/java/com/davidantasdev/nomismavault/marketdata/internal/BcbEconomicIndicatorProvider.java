@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-/** Adapter HTTP do SGS/BCB; somente esta classe conhece o formato da API do Banco Central. */
 @Component
 public class BcbEconomicIndicatorProvider implements EconomicIndicatorProvider {
 

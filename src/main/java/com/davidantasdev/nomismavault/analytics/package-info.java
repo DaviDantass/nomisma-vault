@@ -1,4 +1,3 @@
-/** Visões consolidadas: dashboard e evolução do patrimônio. */
 @ApplicationModule(
     allowedDependencies = {"shared", "identity", "marketdata", "portfolio", "alerts"})
 package com.davidantasdev.nomismavault.analytics;

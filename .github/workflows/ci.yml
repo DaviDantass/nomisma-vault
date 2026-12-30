@@ -1,5 +1,7 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -10,11 +12,33 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Validate formatting
-        run: ./mvnw -q spotless:check
-      - name: Verify Docker access for Testcontainers
-        run: docker info
-      - name: Run unit and PostgreSQL integration tests
-        run: ./mvnw -q test
-      - name: Validate Docker Compose
-        run: docker compose config --quiet
+      - name: Check format, tests, module boundaries and coverage
+        run: ./mvnw -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: target/site/jacoco
+          if-no-files-found: ignore
+  image:
+    runs-on: ubuntu-latest
+    env:
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack from a clean checkout
+        run: |
+          cp .env.example .env
+          printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >> .env
+          docker compose --profile app up --build -d
+      - name: Run the demo against the image
+        run: bash scripts/demo.sh
+      - name: Show logs
+        if: failure()
+        run: docker compose --profile app logs
+      - name: Reject fixable high and critical vulnerabilities
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+          nomisma-vault:local --only-fixed --fail-on high

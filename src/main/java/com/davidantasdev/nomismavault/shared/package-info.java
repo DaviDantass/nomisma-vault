@@ -1,4 +1,3 @@
-/** Erros, relógio, escala decimal e paginação. Não contém regra de negócio. */
 @ApplicationModule(
     type = ApplicationModule.Type.OPEN,
     allowedDependencies = {})

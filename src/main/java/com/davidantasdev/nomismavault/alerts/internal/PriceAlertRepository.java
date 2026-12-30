@@ -22,10 +22,7 @@ public interface PriceAlertRepository extends JpaRepository<PriceAlert, Long> {
 
   Page<PriceAlert> findAllByUserIdAndIsActiveTrue(Long userId, Pageable pageable);
 
-  /**
-   * Dispara de uma só vez os alertas atingidos. Ser um único UPDATE condicional garante que cada
-   * alerta dispare uma vez, mesmo com execuções simultâneas.
-   */
+  /** A single conditional update makes each alert fire once, even with concurrent runs. */
   @Modifying(flushAutomatically = true)
   @Query(
       """

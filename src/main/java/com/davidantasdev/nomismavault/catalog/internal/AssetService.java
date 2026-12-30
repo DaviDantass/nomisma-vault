@@ -104,7 +104,6 @@ public class AssetService {
     return assetMapper.toResponse(asset);
   }
 
-  /** Exclui um ativo nunca usado; com histórico, apenas o desativa. */
   @Transactional
   public void delete(Long id) {
     Asset asset =

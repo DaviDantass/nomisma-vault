@@ -18,10 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Abre, renova e encerra sessões.
- *
- * <p>O refresh token tem a forma {@code idDaSessão.segredo} e vale uma única vez. Se um já trocado
- * reaparece, alguém o copiou: como não há como saber quem é o dono, a sessão inteira é encerrada.
+ * Refresh tokens ({@code sessionId.secret}) work once. A reused one was copied, so the whole
+ * session is revoked.
  */
 @Service
 @Slf4j
@@ -76,7 +74,6 @@ public class SessionService {
     return tokens(session.getUser(), credential.sessionId(), secret);
   }
 
-  /** Não informa se a sessão existia. */
   @Transactional
   public void close(String refreshToken) {
     Credential.parse(refreshToken)
@@ -104,7 +101,7 @@ public class SessionService {
         hash(credential.secret()).getBytes(StandardCharsets.US_ASCII));
   }
 
-  /** SHA-256 basta porque o segredo é aleatório; BCrypt só é necessário para senhas humanas. */
+  /** SHA-256 is enough for random secrets; BCrypt is only needed for human passwords. */
   private static String hash(String secret) {
     try {
       byte[] digest =

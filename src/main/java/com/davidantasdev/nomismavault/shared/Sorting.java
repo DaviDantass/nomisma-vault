@@ -3,7 +3,7 @@ package com.davidantasdev.nomismavault.shared;
 import java.util.Set;
 import org.springframework.data.domain.Pageable;
 
-/** Limita a ordenação a campos públicos, para que a URL não alcance colunas internas. */
+/** Restricts sorting to public fields so the URL cannot reach internal columns. */
 public final class Sorting {
 
   private Sorting() {}

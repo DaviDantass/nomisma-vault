@@ -40,7 +40,6 @@ public class SecurityFilter extends OncePerRequestFilter {
     filterChain.doFilter(request, response);
   }
 
-  /** Sem token válido a requisição segue anônima, e as rotas protegidas respondem 401. */
   private Optional<String> extractToken(HttpServletRequest request) {
     String header = request.getHeader(HttpHeaders.AUTHORIZATION);
     if (header == null || !header.startsWith(BEARER_PREFIX)) {

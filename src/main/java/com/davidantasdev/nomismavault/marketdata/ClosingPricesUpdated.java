@@ -2,5 +2,5 @@ package com.davidantasdev.nomismavault.marketdata;
 
 import java.time.LocalDate;
 
-/** A busca dos preços de fechamento do dia terminou, mesmo que algum ativo tenha falhado. */
+/** Published when the run ends, even if some assets failed. */
 public record ClosingPricesUpdated(LocalDate date) {}

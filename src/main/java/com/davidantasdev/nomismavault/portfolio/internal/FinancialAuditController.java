@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Histórico de operações do usuário, inclusive das carteiras já arquivadas. */
 @RestController
 @RequestMapping("/api/v1/me/audit")
 @RequiredArgsConstructor

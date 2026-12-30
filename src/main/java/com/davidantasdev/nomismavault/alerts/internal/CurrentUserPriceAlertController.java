@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Alertas de preço pertencentes ao usuário autenticado. */
 @RestController
 @RequestMapping("/api/v1/me/alerts")
 @RequiredArgsConstructor

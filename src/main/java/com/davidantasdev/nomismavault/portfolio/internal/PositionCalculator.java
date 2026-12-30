@@ -10,27 +10,16 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Única implementação da regra de posição: percorre as transações de um ativo por data.
- *
- * <p>As transações são os fatos e a posição é uma conclusão. Recalcular sempre a partir delas
- * garante o mesmo resultado, não importa a ordem de cadastro.
- *
- * <ul>
- *   <li>Compra: preço e taxa entram no custo.
- *   <li>Venda: reduz a quantidade e não altera o preço médio.
- *   <li>Saldo zerado: a próxima compra começa uma posição nova.
- * </ul>
- */
+/** Replays transactions by date, so the order in which they were entered does not matter. */
 public final class PositionCalculator {
 
-  /** No mesmo dia vale a ordem de cadastro. */
+  /** Same-day transactions follow registration order. */
   private static final Comparator<Transaction> CHRONOLOGICAL =
       Comparator.comparing(Transaction::getTransactionDate).thenComparing(Transaction::getId);
 
   private PositionCalculator() {}
 
-  /** {@code openedAt} é nulo quando não há saldo. */
+  /** {@code openedAt} is null when nothing is held. */
   public record Position(BigDecimal quantity, BigDecimal averagePrice, LocalDate openedAt) {
 
     static final Position EMPTY = new Position(BigDecimal.ZERO, BigDecimal.ZERO, null);
@@ -40,9 +29,6 @@ public final class PositionCalculator {
     }
   }
 
-  /**
-   * @throws BusinessException se em algum momento a venda superar o saldo existente naquela data
-   */
   public static Position replay(Collection<Transaction> transactions) {
     List<Transaction> ordered = transactions.stream().sorted(CHRONOLOGICAL).toList();
     BigDecimal quantity = BigDecimal.ZERO;
@@ -85,7 +71,6 @@ public final class PositionCalculator {
         quantity, cost.divide(quantity, Decimals.PRICE_SCALE, RoundingMode.HALF_UP), openedAt);
   }
 
-  /** Quanto o comprador pagou ou o vendedor recebeu, já com as taxas. */
   public static BigDecimal netAmount(Transaction transaction) {
     BigDecimal gross = transaction.getQuantity().multiply(transaction.getPrice());
     BigDecimal fees = feesOf(transaction);

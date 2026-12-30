@@ -104,7 +104,6 @@ public class PortfolioService implements PortfolioSummaries {
     return portfolioMapper.toResponse(portfolio);
   }
 
-  /** Arquiva a carteira. A trava espera compras e vendas em andamento terminarem. */
   @Transactional
   public void archive(Long userId, Long portfolioId) {
     Portfolio portfolio = lockOwned(userId, portfolioId);
@@ -118,7 +117,7 @@ public class PortfolioService implements PortfolioSummaries {
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 
-  /** Toda alteração passa pela trava; sem ela, renomear poderia desfazer um arquivamento. */
+  /** Every write must take this lock; otherwise a rename could undo an archive. */
   private Portfolio lockOwned(Long userId, Long portfolioId) {
     return portfolioRepository
         .findActiveOwnedForUpdate(portfolioId, userId)

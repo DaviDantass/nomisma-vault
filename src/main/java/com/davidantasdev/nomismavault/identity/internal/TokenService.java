@@ -11,12 +11,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Emite e valida os tokens de acesso.
- *
- * <p>O subject é o id do usuário porque ele nunca muda nem é reutilizado. O e-mail pode passar a
- * pertencer a outra pessoa, e um token antigo abriria a conta dela.
- */
+/** The subject is the user id because an e-mail can later belong to someone else. */
 @Service
 public class TokenService {
 
@@ -47,7 +42,6 @@ public class TokenService {
         .sign(algorithm);
   }
 
-  /** Retorna vazio para tokens inválidos, expirados ou de formato antigo. */
   public Optional<AccessToken> read(String token) {
     try {
       DecodedJWT jwt = JWT.require(algorithm).withIssuer(ISSUER).build().verify(token);
@@ -62,7 +56,6 @@ public class TokenService {
 
   public record AccessToken(Long userId, int sessionVersion) {
 
-    /** Falso depois de uma troca de senha ou da exclusão da conta. */
     boolean isValidFor(User user) {
       return user.isEnabled() && user.getSessionVersion() == sessionVersion;
     }

@@ -11,12 +11,6 @@ import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Table(name = "assets")
-/**
- * Instrumento financeiro conhecido pelo sistema.
- *
- * <p>O preço não é um atributo estrutural do ativo: {@code currentPrice} guarda somente a última
- * cotação conhecida pelo NomismaVault, com a data em {@code lastUpdate}.
- */
 public class Asset {
 
   @Id
@@ -36,16 +30,14 @@ public class Asset {
   @NotNull(message = "Categoria não pode ser nula")
   private InvestmentCategory category;
 
-  /** Última cotação conhecida, que pode estar desatualizada quando o provedor falhar. */
   @Column(name = "current_price", precision = 20, scale = 8)
   @DecimalMin(value = "0", message = "Preço não pode ser negativo")
   private BigDecimal currentPrice;
 
-  /** Momento em que {@link #currentPrice} foi observado ou informado pela última vez. */
   @Column(name = "last_update")
   private LocalDateTime lastUpdate;
 
-  /** Última tentativa de cotação, com ou sem sucesso; define a vez de cada ativo na fila. */
+  /** Includes failed attempts, so assets without quotes do not block the queue. */
   @Column(name = "last_quote_attempt_at")
   private LocalDateTime lastQuoteAttemptAt;
 
@@ -53,7 +45,7 @@ public class Asset {
   @CreationTimestamp
   private LocalDateTime createdAt;
 
-  /** Ativos em uso são desativados em vez de excluídos: aceitam venda, mas não nova compra. */
+  /** Inactive assets can be sold but not bought. */
   @Column(name = "active", nullable = false)
   private boolean active = true;
 
@@ -113,7 +105,6 @@ public class Asset {
     this.currentPrice = currentPrice;
   }
 
-  /** Atualiza atomicamente a última cotação conhecida e quando ela foi observada. */
   public void updateLastKnownPrice(BigDecimal price, LocalDateTime observedAt) {
     this.currentPrice = price;
     this.lastUpdate = observedAt;

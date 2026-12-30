@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** O que carteiras oferecem aos outros módulos, sem que eles as conheçam. */
 @Component
 @RequiredArgsConstructor
 class PortfolioIntegration implements AssetUsage, MonitoredAssets {
@@ -35,7 +34,7 @@ class PortfolioIntegration implements AssetUsage, MonitoredAssets {
     return false;
   }
 
-  /** Arquivar primeiro trava as carteiras: compras em andamento terminam antes da limpeza. */
+  /** Archiving first locks the portfolios, so trades in progress finish before the cleanup. */
   @EventListener
   @Transactional(propagation = Propagation.MANDATORY)
   public void on(AccountDeleted event) {

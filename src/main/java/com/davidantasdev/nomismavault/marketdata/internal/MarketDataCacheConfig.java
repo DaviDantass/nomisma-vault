@@ -8,7 +8,6 @@ import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Cache local de dados de mercado; pode ser substituído por Redis sem tocar no domínio. */
 @Configuration
 public class MarketDataCacheConfig {
 

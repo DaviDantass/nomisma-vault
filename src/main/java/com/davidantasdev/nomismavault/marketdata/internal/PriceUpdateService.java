@@ -13,12 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/**
- * Busca cotações e as registra, uma transação por ativo.
- *
- * <p>A chamada HTTP fica fora da transação para não prender uma conexão do banco enquanto o
- * provedor responde.
- */
+/** Calls the provider outside the transaction to avoid holding a database connection. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -33,9 +28,6 @@ public class PriceUpdateService {
   private final PriceRecorder priceRecorder;
   private final AssetCatalog assetCatalog;
 
-  /**
-   * @param limit máximo de consultas; os ativos há mais tempo sem tentativa têm prioridade
-   */
   public void update(Collection<Asset> assets, int limit) {
     List<Asset> selected = assets.stream().sorted(OLDEST_ATTEMPT_FIRST).limit(limit).toList();
     if (selected.size() < assets.size()) {

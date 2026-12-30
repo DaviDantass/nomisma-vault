@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
-/** Criação de alerta pelo usuário autenticado, sem permitir informar outro usuário. */
 public record PriceAlertRequest(
     @NotNull(message = "ID do ativo não pode ser nulo") Long assetId,
     @NotNull(message = "Preço alvo não pode ser nulo")

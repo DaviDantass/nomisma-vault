@@ -8,7 +8,6 @@ import java.util.Objects;
 import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
-/** Excluir uma carteira apenas a arquiva: transações e posições continuam no banco. */
 @Table(name = "portfolios")
 public class Portfolio {
 

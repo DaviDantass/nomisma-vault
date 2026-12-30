@@ -1,4 +1,3 @@
-/** Contas, login e papéis. */
 @ApplicationModule(allowedDependencies = {"shared"})
 package com.davidantasdev.nomismavault.identity;
 

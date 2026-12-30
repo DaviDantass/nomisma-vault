@@ -7,7 +7,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** Corrige, sob demanda, posições gravadas pela regra antiga. Pode rodar mais de uma vez. */
 @Component
 @ConditionalOnProperty("positions.rebuild-on-startup")
 @RequiredArgsConstructor

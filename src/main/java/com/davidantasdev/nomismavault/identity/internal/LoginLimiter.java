@@ -9,13 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * Limita senhas erradas por janela de tempo.
- *
- * <p>A conta é contada junto com o IP: se contasse sozinha, qualquer pessoa bloquearia o login de
- * outra errando a senha dela. O limite só por IP freia quem testa muitas contas. Os contadores
- * ficam na memória, o que basta para uma instância.
- */
+/** Counts failures per account and address together, so nobody can lock out someone else. */
 @Component
 public class LoginLimiter {
 
@@ -34,7 +28,7 @@ public class LoginLimiter {
     this.attempts = Caffeine.newBuilder().maximumSize(100_000).expireAfterWrite(window).build();
   }
 
-  /** Conta antes de verificar a senha; assim, tentativas simultâneas não passam do limite. */
+  /** Counts before checking the password so that parallel attempts cannot exceed the limit. */
   void register(String email, String address) {
     count(accountKey(email, address), maxPerAccount);
     count(address, maxPerAddress);

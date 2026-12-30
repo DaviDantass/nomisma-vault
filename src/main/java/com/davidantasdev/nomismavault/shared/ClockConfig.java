@@ -5,7 +5,7 @@ import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Relógio único da aplicação: datas de negócio seguem o fuso da B3, não o do servidor. */
+/** Business dates follow the B3 time zone, not the server's. */
 @Configuration
 public class ClockConfig {
 

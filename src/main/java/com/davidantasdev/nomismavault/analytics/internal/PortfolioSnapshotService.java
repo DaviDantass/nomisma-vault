@@ -8,7 +8,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Persiste a evolução diária das carteiras assim que os preços de fechamento chegam. */
 @Service
 @RequiredArgsConstructor
 public class PortfolioSnapshotService {

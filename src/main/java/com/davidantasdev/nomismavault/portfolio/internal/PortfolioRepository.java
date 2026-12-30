@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-/** As consultas "Active" ignoram carteiras arquivadas; use-as em tudo que o usuário acessa. */
 public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
 
   @Query(
@@ -33,10 +32,7 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
   @Query("select portfolio.id from Portfolio portfolio order by portfolio.id")
   List<Long> findAllIds();
 
-  /**
-   * Trava a carteira até o fim da transação. A posição não serve de trava porque ainda não existe
-   * na primeira compra.
-   */
+  /** Locks the portfolio because the position does not exist yet on a first purchase. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select portfolio from Portfolio portfolio where portfolio.id = :id")
   Optional<Portfolio> findByIdForUpdate(Long id);

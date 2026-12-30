@@ -10,12 +10,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/**
- * Leva os erros do filtro de segurança ao mesmo tratador dos controllers.
- *
- * <p>Responder com {@code sendError} causaria um novo despacho para {@code /error}, já sem o
- * usuário autenticado, e um 403 chegaria ao cliente como 401.
- */
+/** Avoids {@code sendError}, whose redispatch loses the user and turns a 403 into a 401. */
 @Component
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 

@@ -10,6 +10,7 @@ WORKDIR /app
 COPY pom.xml .
 COPY mvnw .
 COPY .mvn .mvn
+COPY lombok.config .
 
 # Download dependencies (this layer will be cached if pom.xml doesn't change)
 RUN mvn dependency:go-offline -B
@@ -25,6 +26,9 @@ RUN mvn clean package -DskipTests
 # ====================================
 FROM eclipse-temurin:21-jre-alpine
 
+# Fixes published after the base image was built
+RUN apk upgrade --no-cache
+
 # Add non-root user for security (best practice!)
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
@@ -36,10 +40,10 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
 # Expose application port
-EXPOSE 8080
+EXPOSE 8082
 
 # Configure JVM for containers (important!)
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 
 # Command to run the application
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

@@ -1,10 +1,6 @@
 package com.davidantasdev.nomismavault.catalog;
 
-/**
- * Implementada pelos módulos que referenciam ativos.
- *
- * <p>Assim o catálogo descobre se pode excluir um ativo sem conhecer carteiras ou alertas.
- */
+/** Implemented by modules that reference assets, so the catalog does not depend on them. */
 public interface AssetUsage {
 
   boolean usesAsset(Long assetId);

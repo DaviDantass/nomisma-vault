@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Getter;
 
-/** Registro imutável de operações financeiras efetuadas pelo usuário. */
 @Entity
 @Getter
 @Table(name = "financial_audit_logs")

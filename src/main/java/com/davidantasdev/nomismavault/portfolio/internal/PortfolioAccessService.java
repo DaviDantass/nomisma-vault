@@ -19,7 +19,7 @@ public class PortfolioAccessService {
     this.authenticatedUserProvider = authenticatedUserProvider;
   }
 
-  /** Carteira alheia responde como inexistente, para não revelar que o id é válido. */
+  /** Reports another user's portfolio as missing, so valid ids are not disclosed. */
   @Transactional(readOnly = true)
   public Portfolio getOwnedPortfolio(Long portfolioId) {
     return portfolioRepository
@@ -27,7 +27,7 @@ public class PortfolioAccessService {
         .orElseThrow(() -> new ResourceNotFoundException("Carteira não encontrada"));
   }
 
-  /** Além de conferir o dono, enfileira as escritas concorrentes na mesma carteira. */
+  /** Also serializes concurrent writes to the portfolio. */
   @Transactional(propagation = Propagation.MANDATORY)
   public Portfolio lockOwnedPortfolio(Long portfolioId) {
     return portfolioRepository

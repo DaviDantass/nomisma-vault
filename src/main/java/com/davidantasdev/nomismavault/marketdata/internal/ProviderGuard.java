@@ -15,13 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
-/**
- * Protege as chamadas a provedores externos.
- *
- * <p>Uma falha passageira é tentada mais uma vez. Se as falhas continuam, o circuito abre e as
- * chamadas seguintes falham na hora, sem esperar o timeout. Ticker inexistente e limite excedido
- * são respostas válidas do provedor: não são repetidos nem contam como falha.
- */
+/** Not-found and rate-limit answers are valid responses: never retried nor counted as failures. */
 @Component
 public class ProviderGuard {
 

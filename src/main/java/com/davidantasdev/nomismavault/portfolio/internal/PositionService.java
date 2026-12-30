@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Mantém a posição gravada igual ao que as transações dizem. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -19,7 +18,7 @@ public class PositionService {
   private final InvestmentRepository investmentRepository;
   private final PortfolioRepository portfolioRepository;
 
-  /** Exige uma transação aberta, com a carteira já travada por quem chama. */
+  /** Requires an open transaction holding the portfolio lock. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void recalculate(Portfolio portfolio, Asset asset) {
     Position position =
@@ -41,10 +40,9 @@ public class PositionService {
   }
 
   /**
-   * Refaz as posições de uma carteira. Históricos inválidos são registrados no log e mantidos como
-   * estão, para correção manual.
+   * Logs and skips assets with an invalid history.
    *
-   * @return quantidade de ativos com histórico inválido
+   * @return number of skipped assets
    */
   @Transactional
   public int rebuild(Long portfolioId) {

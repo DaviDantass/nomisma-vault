@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Carteiras do usuário autenticado; o id do usuário nunca vem na URL. */
 @RestController
 @RequestMapping("/api/v1/me/portfolios")
 @RequiredArgsConstructor

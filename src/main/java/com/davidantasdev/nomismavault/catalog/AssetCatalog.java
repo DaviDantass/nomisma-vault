@@ -9,7 +9,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Porta de entrada do catálogo para os demais módulos. */
 @Service
 @RequiredArgsConstructor
 public class AssetCatalog {
@@ -27,7 +26,6 @@ public class AssetCatalog {
     return assetRepository.findAllById(assetIds);
   }
 
-  /** Move o ativo para o fim da fila de cotação, com ou sem sucesso. */
   public void markQuoteAttempt(Long assetId) {
     assetRepository.markQuoteAttempt(assetId, LocalDateTime.now(clock));
   }

@@ -8,12 +8,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * Cria o primeiro administrador a partir do ambiente.
- *
- * <p>Uma conta existente nunca é promovida: qualquer pessoa pode ter se cadastrado antes com o
- * e-mail configurado, já que o cadastro não confirma a posse do e-mail.
- */
+/** Never promotes an existing account: registration does not prove e-mail ownership. */
 @Component
 @Slf4j
 public class AdminBootstrap implements ApplicationRunner {

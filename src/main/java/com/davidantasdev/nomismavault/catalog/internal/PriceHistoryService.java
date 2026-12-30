@@ -20,7 +20,6 @@ public class PriceHistoryService {
   private final PriceHistoryMapper priceHistoryMapper;
   private final Clock clock;
 
-  /** Preços observados pelo sistema, do mais recente ao mais antigo; não é uma série oficial. */
   @Transactional(readOnly = true)
   public Page<PriceHistoryResponse> find(
       Long assetId, LocalDate from, LocalDate to, Pageable pageable) {
