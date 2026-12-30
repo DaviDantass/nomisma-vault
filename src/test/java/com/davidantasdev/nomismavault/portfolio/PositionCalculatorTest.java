@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.davidantasdev.nomismavault.catalog.Split;
 import com.davidantasdev.nomismavault.portfolio.internal.PositionCalculator;
 import com.davidantasdev.nomismavault.portfolio.internal.PositionCalculator.Position;
 import com.davidantasdev.nomismavault.portfolio.internal.Transaction;
@@ -13,6 +14,7 @@ import com.davidantasdev.nomismavault.shared.BusinessException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -27,7 +29,7 @@ class PositionCalculatorTest {
   @Test
   void backdatedPurchaseIsAppliedOnItsOwnDate() {
     Position position =
-        PositionCalculator.replay(
+        replay(
             List.of(
                 buy("10", "10", "0", "2026-01-10"),
                 sell("5", "20", "0", "2026-03-10"),
@@ -38,16 +40,12 @@ class PositionCalculatorTest {
 
   @Test
   void purchaseFeesIncreaseCostAndSaleFeesDoNot() {
-    assertPosition(
-        "10",
-        "10.5",
-        "2026-01-10",
-        PositionCalculator.replay(List.of(buy("10", "10", "5", "2026-01-10"))));
+    assertPosition("10", "10.5", "2026-01-10", replay(List.of(buy("10", "10", "5", "2026-01-10"))));
     assertPosition(
         "15",
         "25.25",
         "2026-01-10",
-        PositionCalculator.replay(
+        replay(
             List.of(
                 buy("10", "10", "5", "2026-01-10"),
                 buy("10", "40", "0", "2026-02-10"),
@@ -68,7 +66,7 @@ class PositionCalculatorTest {
   void sellingEverythingClosesThePositionAndTheNextPurchaseStartsOver() {
     Transaction first = buy("10", "10", "0", "2026-01-10");
     Transaction closing = sell("10", "50", "0", "2026-02-10");
-    Position closed = PositionCalculator.replay(List.of(first, closing));
+    Position closed = replay(List.of(first, closing));
     assertFalse(closed.isOpen());
     assertNull(closed.openedAt());
 
@@ -76,14 +74,14 @@ class PositionCalculatorTest {
         "2",
         "30",
         "2026-03-10",
-        PositionCalculator.replay(List.of(first, closing, buy("2", "30", "0", "2026-03-10"))));
+        replay(List.of(first, closing, buy("2", "30", "0", "2026-03-10"))));
   }
 
   @Test
   void rejectsSalesAboveTheBalanceOnThatDate() {
     List<Transaction> soldTooEarly =
         List.of(buy("10", "10", "0", "2026-02-10"), sell("1", "10", "0", "2026-01-10"));
-    assertThrows(BusinessException.class, () -> PositionCalculator.replay(soldTooEarly));
+    assertThrows(BusinessException.class, () -> replay(soldTooEarly));
   }
 
   @Test
@@ -94,7 +92,7 @@ class PositionCalculatorTest {
       history.add(sell("0.1", "50", "0", LocalDate.of(2026, 1, day).toString()));
     }
     // (3 x 33.33333333 + 0.01) / 3, unchanged by twenty sales
-    assertPosition("1", "33.33666666", "2026-01-01", PositionCalculator.replay(history));
+    assertPosition("1", "33.33666666", "2026-01-01", replay(history));
   }
 
   @RepeatedTest(50)
@@ -114,10 +112,10 @@ class PositionCalculatorTest {
         balance = balance.add(quantity);
       }
     }
-    Position expected = PositionCalculator.replay(history);
+    Position expected = replay(history);
     Collections.shuffle(history, random);
 
-    assertEquals(expected, PositionCalculator.replay(history));
+    assertEquals(expected, replay(history));
     assertEquals(0, balance.compareTo(expected.quantity()));
   }
 
@@ -147,5 +145,36 @@ class PositionCalculatorTest {
     transaction.setFees(fees == null ? null : new BigDecimal(fees));
     transaction.setTransactionDate(LocalDate.parse(date));
     return transaction;
+  }
+
+  @Test
+  void splitsKeepTheTotalCostAndApplyBeforeSameDayTrades() {
+    List<Split> splits = List.of(split("2026-02-01", 1, 10), split("2026-04-01", 5, 1));
+    List<Transaction> history =
+        List.of(
+            buy("10", "100", "0", "2026-01-10"),
+            buy("100", "20", "0", "2026-02-01"),
+            sell("50", "20", "0", "2026-03-10"));
+
+    // 10 -> 100 shares costing 1000, plus 100 costing 2000; then 150 -> 30 shares.
+    assertPosition("30", "75", "2026-01-10", PositionCalculator.replay(history, splits));
+  }
+
+  @Test
+  void aReverseSplitKeepsFractions() {
+    assertPosition(
+        "0.7",
+        "100",
+        "2026-01-10",
+        PositionCalculator.replay(
+            List.of(buy("7", "10", "0", "2026-01-10")), List.of(split("2026-02-01", 10, 1))));
+  }
+
+  private static Split split(String date, int oldShares, int newShares) {
+    return new Split(LocalDate.parse(date), oldShares, newShares);
+  }
+
+  private static Position replay(Collection<Transaction> history) {
+    return PositionCalculator.replay(history, List.of());
   }
 }

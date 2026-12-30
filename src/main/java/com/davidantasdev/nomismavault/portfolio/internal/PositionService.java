@@ -1,6 +1,7 @@
 package com.davidantasdev.nomismavault.portfolio.internal;
 
 import com.davidantasdev.nomismavault.catalog.Asset;
+import com.davidantasdev.nomismavault.catalog.AssetCatalog;
 import com.davidantasdev.nomismavault.portfolio.internal.PositionCalculator.Position;
 import com.davidantasdev.nomismavault.shared.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -17,13 +18,15 @@ public class PositionService {
   private final TransactionRepository transactionRepository;
   private final InvestmentRepository investmentRepository;
   private final PortfolioRepository portfolioRepository;
+  private final AssetCatalog assetCatalog;
 
   /** Requires an open transaction holding the portfolio lock. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void recalculate(Portfolio portfolio, Asset asset) {
     Position position =
         PositionCalculator.replay(
-            transactionRepository.findAllByPortfolioAndAsset(portfolio, asset));
+            transactionRepository.findAllByPortfolioAndAsset(portfolio, asset),
+            assetCatalog.splitsOf(asset.getId()));
     var stored = investmentRepository.findByPortfolioAndAsset(portfolio, asset);
 
     if (!position.isOpen()) {
@@ -49,17 +52,33 @@ public class PositionService {
     Portfolio portfolio = portfolioRepository.findByIdForUpdate(portfolioId).orElseThrow();
     int invalid = 0;
     for (Asset asset : transactionRepository.findDistinctAssetsByPortfolio(portfolio)) {
-      try {
-        recalculate(portfolio, asset);
-      } catch (BusinessException exception) {
+      if (!tryRecalculate(portfolio, asset)) {
         invalid++;
-        log.warn(
-            "Invalid history: portfolio {}, asset {}: {}",
-            portfolioId,
-            asset.getTicker(),
-            exception.getMessage());
       }
     }
     return invalid;
+  }
+
+  /** An invalid history must not let one portfolio block a split that affects all of them. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void recalculateAll(Long assetId) {
+    Asset asset = assetCatalog.get(assetId);
+    for (Long portfolioId : transactionRepository.findPortfolioIdsByAsset(assetId)) {
+      tryRecalculate(portfolioRepository.findByIdForUpdate(portfolioId).orElseThrow(), asset);
+    }
+  }
+
+  private boolean tryRecalculate(Portfolio portfolio, Asset asset) {
+    try {
+      recalculate(portfolio, asset);
+      return true;
+    } catch (BusinessException exception) {
+      log.warn(
+          "Invalid history: portfolio {}, asset {}: {}",
+          portfolio.getId(),
+          asset.getTicker(),
+          exception.getMessage());
+      return false;
+    }
   }
 }

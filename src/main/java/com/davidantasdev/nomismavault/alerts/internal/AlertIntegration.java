@@ -3,6 +3,8 @@ package com.davidantasdev.nomismavault.alerts.internal;
 import com.davidantasdev.nomismavault.alerts.AlertCounter;
 import com.davidantasdev.nomismavault.catalog.AssetUsage;
 import com.davidantasdev.nomismavault.catalog.PriceUpdated;
+import com.davidantasdev.nomismavault.catalog.Split;
+import com.davidantasdev.nomismavault.catalog.SplitsChanged;
 import com.davidantasdev.nomismavault.identity.AccountDeleted;
 import com.davidantasdev.nomismavault.marketdata.MonitoredAssets;
 import java.util.Set;
@@ -56,5 +58,17 @@ class AlertIntegration implements AssetUsage, MonitoredAssets, AlertCounter {
   @Transactional(propagation = Propagation.MANDATORY)
   public void on(AccountDeleted event) {
     priceAlertRepository.deleteAllByUserId(event.userId());
+  }
+
+  /** Otherwise the new share price alone would fire old alerts. */
+  @EventListener
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void on(SplitsChanged event) {
+    Split adjustment = event.adjustment();
+    for (PriceAlert alert :
+        priceAlertRepository.findAllByAssetIdAndIsActiveTrueAndCreatedAtBefore(
+            event.assetId(), adjustment.effectiveDate().atStartOfDay())) {
+      alert.setTargetPrice(adjustment.adjustPrice(alert.getTargetPrice()));
+    }
   }
 }

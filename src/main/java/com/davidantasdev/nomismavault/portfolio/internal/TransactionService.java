@@ -34,12 +34,7 @@ public class TransactionService {
   public TransactionResponse findById(Long portfolioId, Long transactionId) {
     Portfolio portfolio = portfolioAccessService.getOwnedPortfolio(portfolioId);
 
-    Transaction transaction =
-        transactionRepository
-            .findByIdAndPortfolio(transactionId, portfolio)
-            .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
-
-    return transactionMapper.toResponse(transaction);
+    return transactionMapper.toResponse(findOwned(transactionId, portfolio));
   }
 
   @Transactional
@@ -47,8 +42,8 @@ public class TransactionService {
     if (request.transactionDate().isAfter(LocalDate.now(clock))) {
       throw new BusinessException("A data da transação não pode ser futura");
     }
+    Asset asset = assetCatalog.getForTrade(request.assetId());
     Portfolio portfolio = portfolioAccessService.lockOwnedPortfolio(portfolioId);
-    Asset asset = assetCatalog.get(request.assetId());
     if (request.type() == TransactionType.BUY && !asset.isActive()) {
       throw new BusinessException("Ativo desativado não aceita novas compras");
     }
@@ -66,11 +61,13 @@ public class TransactionService {
 
   @Transactional
   public void delete(Long portfolioId, Long transactionId) {
+    Long assetId =
+        findOwned(transactionId, portfolioAccessService.getOwnedPortfolio(portfolioId))
+            .getAsset()
+            .getId();
+    assetCatalog.getForTrade(assetId);
     Portfolio portfolio = portfolioAccessService.lockOwnedPortfolio(portfolioId);
-    Transaction transaction =
-        transactionRepository
-            .findByIdAndPortfolio(transactionId, portfolio)
-            .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
+    Transaction transaction = findOwned(transactionId, portfolio);
 
     transactionRepository.delete(transaction);
     positionService.recalculate(portfolio, transaction.getAsset());
@@ -85,5 +82,11 @@ public class TransactionService {
             portfolioId, start, end, pageable);
 
     return transactions.map(transactionMapper::toResponse);
+  }
+
+  private Transaction findOwned(Long transactionId, Portfolio portfolio) {
+    return transactionRepository
+        .findByIdAndPortfolio(transactionId, portfolio)
+        .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
   }
 }

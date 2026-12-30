@@ -19,6 +19,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
   boolean existsByAssetId(Long assetId);
 
+  @Query(
+      """
+      select distinct transaction.portfolio.id from Transaction transaction
+      where transaction.asset.id = :assetId order by transaction.portfolio.id
+      """)
+  List<Long> findPortfolioIdsByAsset(Long assetId);
+
   boolean existsByPortfolioAndAsset(Portfolio portfolio, Asset asset);
 
   Page<Transaction> findAllByPortfolio(Portfolio portfolio, Pageable pageable);

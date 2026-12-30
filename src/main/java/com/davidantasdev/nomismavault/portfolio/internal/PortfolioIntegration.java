@@ -1,6 +1,7 @@
 package com.davidantasdev.nomismavault.portfolio.internal;
 
 import com.davidantasdev.nomismavault.catalog.AssetUsage;
+import com.davidantasdev.nomismavault.catalog.SplitsChanged;
 import com.davidantasdev.nomismavault.identity.AccountDeleted;
 import com.davidantasdev.nomismavault.marketdata.MonitoredAssets;
 import java.util.Set;
@@ -18,6 +19,7 @@ class PortfolioIntegration implements AssetUsage, MonitoredAssets {
   private final InvestmentRepository investmentRepository;
   private final TransactionRepository transactionRepository;
   private final IncomeRepository incomeRepository;
+  private final PositionService positionService;
 
   @Override
   public boolean usesAsset(Long assetId) {
@@ -42,5 +44,11 @@ class PortfolioIntegration implements AssetUsage, MonitoredAssets {
   public void on(AccountDeleted event) {
     portfolioRepository.archiveAndAnonymizeAllOf(event.userId(), event.when());
     transactionRepository.clearNotesOf(event.userId());
+  }
+
+  @EventListener
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void on(SplitsChanged event) {
+    positionService.recalculateAll(event.assetId());
   }
 }

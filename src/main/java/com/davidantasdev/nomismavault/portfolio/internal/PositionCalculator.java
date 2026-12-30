@@ -1,14 +1,17 @@
 package com.davidantasdev.nomismavault.portfolio.internal;
 
+import com.davidantasdev.nomismavault.catalog.Split;
 import com.davidantasdev.nomismavault.shared.BusinessException;
 import com.davidantasdev.nomismavault.shared.Decimals;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -38,23 +41,32 @@ public final class PositionCalculator {
     }
   }
 
-  public static Position replay(Collection<Transaction> transactions) {
-    return replay(transactions, sale -> {});
+  /**
+   * @param splits oldest first
+   */
+  public static Position replay(Collection<Transaction> transactions, List<Split> splits) {
+    return replay(transactions, splits, sale -> {});
   }
 
-  public static List<Sale> sales(Collection<Transaction> transactions) {
+  public static List<Sale> sales(Collection<Transaction> transactions, List<Split> splits) {
     List<Sale> sales = new ArrayList<>();
-    replay(transactions, sales::add);
+    replay(transactions, splits, sales::add);
     return sales;
   }
 
-  private static Position replay(Collection<Transaction> transactions, Consumer<Sale> onSale) {
+  private static Position replay(
+      Collection<Transaction> transactions, List<Split> splits, Consumer<Sale> onSale) {
+    Deque<Split> pending = new ArrayDeque<>(splits);
     List<Transaction> ordered = transactions.stream().sorted(CHRONOLOGICAL).toList();
     BigDecimal quantity = BigDecimal.ZERO;
     BigDecimal cost = BigDecimal.ZERO;
     LocalDate openedAt = null;
 
     for (Transaction transaction : ordered) {
+      while (!pending.isEmpty()
+          && !pending.peek().effectiveDate().isAfter(transaction.getTransactionDate())) {
+        quantity = pending.poll().adjustQuantity(quantity);
+      }
       BigDecimal traded = transaction.getQuantity();
       if (transaction.getType() == TransactionType.BUY) {
         if (openedAt == null) {
@@ -88,6 +100,9 @@ public final class PositionCalculator {
       quantity = remaining;
     }
 
+    for (Split split : pending) {
+      quantity = split.adjustQuantity(quantity);
+    }
     if (quantity.signum() == 0) {
       return Position.EMPTY;
     }

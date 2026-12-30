@@ -1,6 +1,8 @@
 package com.davidantasdev.nomismavault.portfolio.internal;
 
 import com.davidantasdev.nomismavault.catalog.Asset;
+import com.davidantasdev.nomismavault.catalog.AssetCatalog;
+import com.davidantasdev.nomismavault.catalog.Split;
 import com.davidantasdev.nomismavault.portfolio.internal.PositionCalculator.Sale;
 import com.davidantasdev.nomismavault.portfolio.internal.RealizedProfitResponse.AssetResult;
 import com.davidantasdev.nomismavault.portfolio.internal.RealizedProfitResponse.SaleResult;
@@ -9,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -21,18 +24,26 @@ public class RealizedProfitService {
 
   private final PortfolioAccessService portfolioAccessService;
   private final TransactionRepository transactionRepository;
+  private final AssetCatalog assetCatalog;
 
   /** The period filters sales only; their cost always comes from the full history. */
   @Transactional(readOnly = true)
   public RealizedProfitResponse find(
       Long portfolioId, LocalDate from, LocalDate to, boolean closedOnly) {
     Portfolio portfolio = portfolioAccessService.getOwnedPortfolio(portfolioId);
-    List<AssetResult> assets =
+    Map<Long, List<Transaction>> histories =
         transactionRepository.findAllWithAsset(portfolio).stream()
-            .collect(Collectors.groupingBy(transaction -> transaction.getAsset().getId()))
-            .values()
-            .stream()
-            .map(history -> resultOf(history, from, to))
+            .collect(Collectors.groupingBy(transaction -> transaction.getAsset().getId()));
+    Map<Long, List<Split>> splits = assetCatalog.splitsOf(histories.keySet());
+    List<AssetResult> assets =
+        histories.entrySet().stream()
+            .map(
+                history ->
+                    resultOf(
+                        history.getValue(),
+                        splits.getOrDefault(history.getKey(), List.of()),
+                        from,
+                        to))
             .filter(result -> !result.sales().isEmpty())
             .filter(result -> result.closed() || !closedOnly)
             .sorted(Comparator.comparing(AssetResult::ticker))
@@ -44,17 +55,18 @@ public class RealizedProfitService {
         assets);
   }
 
-  private static AssetResult resultOf(List<Transaction> history, LocalDate from, LocalDate to) {
+  private static AssetResult resultOf(
+      List<Transaction> history, List<Split> splits, LocalDate from, LocalDate to) {
     Asset asset = history.getFirst().getAsset();
     List<Sale> sales =
-        PositionCalculator.sales(history).stream()
+        PositionCalculator.sales(history, splits).stream()
             .filter(sale -> from == null || !sale.transaction().getTransactionDate().isBefore(from))
             .filter(sale -> to == null || !sale.transaction().getTransactionDate().isAfter(to))
             .toList();
     return new AssetResult(
         asset.getId(),
         asset.getTicker(),
-        !PositionCalculator.replay(history).isOpen(),
+        !PositionCalculator.replay(history, splits).isOpen(),
         sum(sales, Sale::proceeds),
         sum(sales, Sale::cost),
         sum(sales, Sale::profit),
