@@ -4,8 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
-import com.davidantasdev.nomismavault.marketdata.provider.MarketDataProvider;
+import com.davidantasdev.nomismavault.marketdata.internal.MarketDataProvider;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;

@@ -1,8 +1,6 @@
 package com.davidantasdev.nomismavault.marketdata;
 
-import com.davidantasdev.nomismavault.dto.response.AssetInfoDTO;
-import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
-import com.davidantasdev.nomismavault.marketdata.provider.MarketDataProvider;
+import com.davidantasdev.nomismavault.marketdata.internal.MarketDataProvider;
 import java.util.Locale;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;

@@ -124,6 +124,9 @@ Os testes de integração sobem um PostgreSQL descartável com Testcontainers e 
 
 ## 🏗️ Arquitetura
 
+Veja [módulos, limites e decisões](docs/ARCHITECTURE.md).
+
+
 ```text
 HTTP / Swagger → controllers → services → repositories → PostgreSQL
 

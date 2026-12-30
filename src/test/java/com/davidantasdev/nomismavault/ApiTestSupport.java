@@ -1,11 +1,11 @@
 package com.davidantasdev.nomismavault;
 
-import com.davidantasdev.nomismavault.entity.User;
-import com.davidantasdev.nomismavault.entity.enums.Role;
-import com.davidantasdev.nomismavault.marketdata.economic.EconomicIndicatorProvider;
-import com.davidantasdev.nomismavault.marketdata.provider.MarketDataProvider;
-import com.davidantasdev.nomismavault.repository.UserRepository;
-import com.davidantasdev.nomismavault.security.TokenService;
+import com.davidantasdev.nomismavault.identity.internal.Role;
+import com.davidantasdev.nomismavault.identity.internal.TokenService;
+import com.davidantasdev.nomismavault.identity.internal.User;
+import com.davidantasdev.nomismavault.identity.internal.UserRepository;
+import com.davidantasdev.nomismavault.marketdata.internal.EconomicIndicatorProvider;
+import com.davidantasdev.nomismavault.marketdata.internal.MarketDataProvider;
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
