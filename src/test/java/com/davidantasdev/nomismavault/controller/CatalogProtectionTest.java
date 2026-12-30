@@ -76,7 +76,7 @@ class CatalogProtectionTest extends ApiTestSupport {
     TestUser admin = newAdmin();
     long assetId = newAsset("10");
 
-    call(DELETE, "/categories/1", admin.token(), null).andExpect(status().isBadRequest());
+    call(DELETE, "/categories/1", admin.token(), null).andExpect(status().isConflict());
     call(DELETE, "/assets/" + assetId, admin.token(), null).andExpect(status().isNoContent());
     call(GET, "/assets/" + assetId, admin.token(), null).andExpect(status().isNotFound());
   }

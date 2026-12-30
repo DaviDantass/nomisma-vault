@@ -34,7 +34,9 @@ public class CurrentUserPortfolioController {
   @GetMapping
   public ResponseEntity<PageResponse<PortfolioResponse>> findAll(Pageable pageable) {
     return ResponseEntity.ok(
-        PageResponse.from(portfolioService.findAllByUser(currentUserId(), pageable)));
+        PageResponse.from(
+            portfolioService.findAllByUser(
+                currentUserId(), Sorting.allow(pageable, "id", "name", "createdAt"))));
   }
 
   @GetMapping("/{portfolioId}")

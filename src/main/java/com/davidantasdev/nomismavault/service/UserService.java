@@ -5,9 +5,11 @@ import com.davidantasdev.nomismavault.dto.request.UserRequest;
 import com.davidantasdev.nomismavault.dto.response.UserResponse;
 import com.davidantasdev.nomismavault.entity.User;
 import com.davidantasdev.nomismavault.exception.BusinessException;
+import com.davidantasdev.nomismavault.exception.ConflictException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.UserMapper;
 import com.davidantasdev.nomismavault.repository.UserRepository;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,24 +27,20 @@ public class UserService {
     User user =
         userRepository
             .findById(id)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Usuário não encontrado com ID: " + id));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     return userMapper.toResponse(user);
   }
 
   @Transactional
   public UserResponse createUser(UserRequest userRequest) {
-    if (userRequest == null) {
-      throw new IllegalArgumentException("UserRequest não pode ser null");
-    }
     String email = userRequest.email().trim().toLowerCase(Locale.ROOT);
     if (userRepository.existsByEmail(email)) {
-      throw new BusinessException("Email já cadastrado: " + email);
+      throw new ConflictException("Email já cadastrado");
     }
     User user = userMapper.toEntity(userRequest);
     user.setEmail(email);
     user.setName(user.getName().trim());
-    user.setPassword(passwordEncoder.encode(userRequest.password()));
+    user.setPassword(encode(userRequest.password()));
     User savedUser = userRepository.save(user);
     return userMapper.toResponse(savedUser);
   }
@@ -52,8 +50,7 @@ public class UserService {
     User user =
         userRepository
             .findById(id)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Usuario nao encontrado com ID: " + id));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
     String email = request.email().trim().toLowerCase(Locale.ROOT);
     boolean emailChanged = !user.getEmail().equals(email);
@@ -63,13 +60,13 @@ public class UserService {
       requireCurrentPassword(user, request.currentPassword());
     }
     if (emailChanged && userRepository.existsByEmail(email)) {
-      throw new BusinessException("Email já está em uso");
+      throw new ConflictException("Email já está em uso");
     }
 
     user.setName(request.name().trim());
     user.setEmail(email);
     if (passwordChanged) {
-      user.setPassword(passwordEncoder.encode(request.newPassword()));
+      user.setPassword(encode(request.newPassword()));
     }
     return userMapper.toResponse(user);
   }
@@ -85,8 +82,15 @@ public class UserService {
     User user =
         userRepository
             .findById(id)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Usuario nao encontrado com ID: " + id));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     userRepository.delete(user);
+  }
+
+  /** O BCrypt aceita até 72 bytes; caracteres acentuados ocupam mais de um. */
+  private String encode(String password) {
+    if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+      throw new BusinessException("Senha muito longa");
+    }
+    return passwordEncoder.encode(password);
   }
 }

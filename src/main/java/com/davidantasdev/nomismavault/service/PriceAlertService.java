@@ -30,7 +30,7 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     return priceAlertRepository.findAllByUser(user, pageable).map(priceAlertMapper::toResponse);
   }
 
@@ -38,7 +38,7 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     return priceAlertRepository
         .findAllByUserAndIsActive(user, true, pageable)
         .map(priceAlertMapper::toResponse);
@@ -48,12 +48,12 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
     PriceAlert alert =
         priceAlertRepository
             .findByIdAndUser(alertId, user)
-            .orElseThrow(() -> new ResourceNotFoundException("Alert not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Alerta não encontrado"));
 
     return priceAlertMapper.toResponse(alert);
   }
@@ -63,11 +63,11 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     Asset asset =
         assetRepository
             .findById(request.assetId())
-            .orElseThrow(() -> new ResourceNotFoundException("Asset not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
     if (!asset.isActive()) {
       throw new BusinessException("Ativo desativado não aceita novos alertas");
     }
@@ -84,11 +84,11 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
     PriceAlert alert =
         priceAlertRepository
             .findByIdAndUser(alertId, user)
-            .orElseThrow(() -> new ResourceNotFoundException("Alert not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Alerta não encontrado"));
 
     alert.setIsActive(false);
     return priceAlertMapper.toResponse(alert);
@@ -99,24 +99,24 @@ public class PriceAlertService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
     PriceAlert alert =
         priceAlertRepository
             .findByIdAndUser(alertId, user)
-            .orElseThrow(() -> new ResourceNotFoundException("Alert not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Alerta não encontrado"));
 
     priceAlertRepository.delete(alert);
   }
 
   public PriceAlertResponse updatePrice(Long userId, Long alertId, BigDecimal newPrice) {
     if (newPrice == null || newPrice.compareTo(BigDecimal.ZERO) <= 0) {
-      throw new IllegalArgumentException("invalid price value");
+      throw new BusinessException("Preço alvo deve ser maior que 0");
     }
     PriceAlert alert =
         priceAlertRepository
             .findByIdAndUserId(alertId, userId)
-            .orElseThrow(() -> new ResourceNotFoundException("Alert not found for this user"));
+            .orElseThrow(() -> new ResourceNotFoundException("Alerta não encontrado"));
 
     alert.setTargetPrice(newPrice);
     return priceAlertMapper.toResponse(priceAlertRepository.save(alert));

@@ -59,8 +59,7 @@ public class TransactionService {
     Transaction transaction =
         transactionRepository
             .findByIdAndPortfolio(transactionId, portfolio)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Transaction not found for this portfolio"));
+            .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
 
     return transactionMapper.toResponse(transaction);
   }
@@ -71,7 +70,7 @@ public class TransactionService {
     Asset asset =
         assetRepository
             .findById(request.assetId())
-            .orElseThrow(() -> new ResourceNotFoundException("Asset not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
 
     if (request.type() == TransactionType.BUY && !asset.isActive()) {
       throw new BusinessException("Ativo desativado não aceita novas compras");
@@ -84,7 +83,8 @@ public class TransactionService {
 
     if (request.type() == TransactionType.SELL) {
       if (!investment.hasEnoughQuantity(request.quantity())) {
-        throw new BusinessException("Insuficient Quantity: " + investment.getQuantity());
+        throw new BusinessException(
+            "Quantidade insuficiente; saldo atual: " + investment.getQuantity());
       }
     }
 
@@ -108,7 +108,7 @@ public class TransactionService {
   private Investment createNewInvestment(
       Portfolio portfolio, Asset asset, TransactionRequest request) {
     if (request.type() == TransactionType.SELL) {
-      throw new BusinessException("You cannot sell property that does not belong to you.");
+      throw new BusinessException("Não há posição deste ativo para vender");
     }
     Investment investment = new Investment();
     investment.setPortfolio(portfolio);
@@ -131,8 +131,7 @@ public class TransactionService {
     Transaction transaction =
         transactionRepository
             .findByIdAndPortfolio(transactionId, portfolio)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Transaction not found for this portfolio"));
+            .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
 
     transactionRepository.delete(transaction);
     financialAuditService.record("TRANSACTION_DELETED", portfolio, transaction);
@@ -166,8 +165,7 @@ public class TransactionService {
         }
       } else {
         if (quantity.compareTo(historicalTransaction.getQuantity()) < 0) {
-          throw new BusinessException(
-              "Cannot delete transaction because it would invalidate transaction history");
+          throw new BusinessException("A exclusão deixaria o histórico com saldo negativo");
         }
         quantity = quantity.subtract(historicalTransaction.getQuantity());
       }

@@ -3,7 +3,7 @@ package com.davidantasdev.nomismavault.service;
 import com.davidantasdev.nomismavault.dto.request.InvestmentCategoryRequest;
 import com.davidantasdev.nomismavault.dto.response.InvestmentCategoryResponse;
 import com.davidantasdev.nomismavault.entity.InvestmentCategory;
-import com.davidantasdev.nomismavault.exception.BusinessException;
+import com.davidantasdev.nomismavault.exception.ConflictException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.InvestmentCategoryMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
@@ -28,14 +28,14 @@ public class InvestmentCategoryService {
     InvestmentCategory category =
         categoryRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Category not found with id " + id));
+            .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
     return categoryMapper.toResponse(category);
   }
 
   @Transactional
   public InvestmentCategoryResponse create(InvestmentCategoryRequest request) {
     if (categoryRepository.existsByName(request.name())) {
-      throw new BusinessException("Category already exists with name " + request.name());
+      throw new ConflictException("Já existe uma categoria com o nome " + request.name());
     }
 
     InvestmentCategory category = categoryMapper.toEntity(request);
@@ -48,11 +48,11 @@ public class InvestmentCategoryService {
     InvestmentCategory category =
         categoryRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("category not found "));
+            .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
     if (!category.getName().equals(request.name())
         && categoryRepository.existsByName(request.name())) {
-      throw new BusinessException("Category already exists with name " + request.name());
+      throw new ConflictException("Já existe uma categoria com o nome " + request.name());
     }
 
     categoryMapper.updateEntityFromRequest(request, category);
@@ -64,10 +64,10 @@ public class InvestmentCategoryService {
     InvestmentCategory category =
         categoryRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("category not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
     if (assetRepository.existsByCategory(category)) {
-      throw new BusinessException("Categoria em uso não pode ser excluída");
+      throw new ConflictException("Categoria em uso não pode ser excluída");
     }
     categoryRepository.delete(category);
   }

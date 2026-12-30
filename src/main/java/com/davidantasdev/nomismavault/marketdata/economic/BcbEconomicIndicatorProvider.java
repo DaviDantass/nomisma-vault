@@ -1,6 +1,7 @@
 package com.davidantasdev.nomismavault.marketdata.economic;
 
-import com.davidantasdev.nomismavault.exception.BusinessException;
+import com.davidantasdev.nomismavault.exception.MarketDataNotFoundException;
+import com.davidantasdev.nomismavault.exception.MarketDataUnavailableException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -37,11 +38,12 @@ public class BcbEconomicIndicatorProvider implements EconomicIndicatorProvider {
                   new EconomicObservation(
                       new BigDecimal(entry.value().replace(',', '.')),
                       LocalDate.parse(entry.date(), BCB_DATE)))
-          .orElseThrow(() -> new BusinessException("Indicador econômico sem observações"));
-    } catch (BusinessException exception) {
+          .orElseThrow(
+              () -> new MarketDataNotFoundException("Indicador econômico sem observações"));
+    } catch (MarketDataNotFoundException exception) {
       throw exception;
     } catch (Exception exception) {
-      throw new BusinessException("Indicador econômico indisponível", exception);
+      throw new MarketDataUnavailableException("Indicador econômico indisponível", exception);
     }
   }
 

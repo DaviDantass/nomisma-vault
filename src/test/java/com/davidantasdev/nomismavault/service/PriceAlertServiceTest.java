@@ -13,6 +13,7 @@ import com.davidantasdev.nomismavault.entity.Asset;
 import com.davidantasdev.nomismavault.entity.PriceAlert;
 import com.davidantasdev.nomismavault.entity.User;
 import com.davidantasdev.nomismavault.entity.enums.AlertCondition;
+import com.davidantasdev.nomismavault.exception.BusinessException;
 import com.davidantasdev.nomismavault.mapper.PriceAlertMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
 import com.davidantasdev.nomismavault.repository.PriceAlertRepository;
@@ -83,15 +84,14 @@ class PriceAlertServiceTest {
   @Test
   void updatePriceRejectsZero() {
     assertThrows(
-        IllegalArgumentException.class,
-        () -> priceAlertService.updatePrice(1L, 3L, BigDecimal.ZERO));
+        BusinessException.class, () -> priceAlertService.updatePrice(1L, 3L, BigDecimal.ZERO));
 
     verify(priceAlertRepository, never()).save(any());
   }
 
   @Test
   void updatePriceRejectsNull() {
-    assertThrows(IllegalArgumentException.class, () -> priceAlertService.updatePrice(1L, 3L, null));
+    assertThrows(BusinessException.class, () -> priceAlertService.updatePrice(1L, 3L, null));
 
     verify(priceAlertRepository, never()).save(any());
   }

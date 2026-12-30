@@ -4,7 +4,7 @@ import com.davidantasdev.nomismavault.dto.request.AssetRequest;
 import com.davidantasdev.nomismavault.dto.response.AssetResponse;
 import com.davidantasdev.nomismavault.entity.Asset;
 import com.davidantasdev.nomismavault.entity.InvestmentCategory;
-import com.davidantasdev.nomismavault.exception.BusinessException;
+import com.davidantasdev.nomismavault.exception.ConflictException;
 import com.davidantasdev.nomismavault.exception.ResourceNotFoundException;
 import com.davidantasdev.nomismavault.mapper.AssetMapper;
 import com.davidantasdev.nomismavault.repository.AssetRepository;
@@ -38,7 +38,7 @@ public class AssetService {
     Asset asset =
         assetRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Asset não encontrado"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
     return assetMapper.toResponse(asset);
   }
 
@@ -50,7 +50,7 @@ public class AssetService {
             .orElseThrow(
                 () ->
                     new ResourceNotFoundException(
-                        "Asset com ticker " + ticker + " não encontrado"));
+                        "Ativo com ticker " + ticker + " não encontrado"));
     return assetMapper.toResponse(asset);
   }
 
@@ -59,7 +59,7 @@ public class AssetService {
     Asset asset = assetMapper.toEntity(request);
 
     if (assetRepository.existsByTicker(asset.getTicker())) {
-      throw new BusinessException("Já existe um asset com o ticker " + asset.getTicker());
+      throw new ConflictException("Já existe um ativo com o ticker " + asset.getTicker());
     }
 
     InvestmentCategory category =
@@ -78,13 +78,13 @@ public class AssetService {
     Asset asset =
         assetRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Asset não encontrado"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
 
     Asset assetData = assetMapper.toEntity(request);
 
     if (!asset.getTicker().equals(assetData.getTicker())
         && assetRepository.existsByTicker(assetData.getTicker())) {
-      throw new BusinessException("Já existe um asset com o ticker " + assetData.getTicker());
+      throw new ConflictException("Já existe um ativo com o ticker " + assetData.getTicker());
     }
 
     InvestmentCategory category =
@@ -110,7 +110,7 @@ public class AssetService {
     Asset asset =
         assetRepository
             .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Asset não encontrado"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
 
     if (isInUse(asset)) {
       asset.setActive(false);

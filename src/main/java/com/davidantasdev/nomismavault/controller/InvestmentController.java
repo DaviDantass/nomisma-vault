@@ -24,7 +24,10 @@ public class InvestmentController {
   public ResponseEntity<PageResponse<InvestmentResponse>> findAllInvestmentsByPortfolio(
       @PathVariable Long portfolioId, Pageable pageable) {
     return ResponseEntity.ok(
-        PageResponse.from(investmentService.findAllByPortfolio(portfolioId, pageable)));
+        PageResponse.from(
+            investmentService.findAllByPortfolio(
+                portfolioId,
+                Sorting.allow(pageable, "id", "quantity", "averagePrice", "purchaseDate"))));
   }
 
   @GetMapping("/{investmentId}/pnl")

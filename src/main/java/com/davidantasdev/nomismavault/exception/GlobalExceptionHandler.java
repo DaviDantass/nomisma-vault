@@ -1,13 +1,16 @@
 package com.davidantasdev.nomismavault.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import java.time.LocalDateTime;
+import java.sql.SQLException;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -15,163 +18,139 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+/**
+ * Traduz exceções para {@link ProblemDetail} (RFC 9457).
+ *
+ * <p>Só o que é realmente inesperado vira 500; a causa vai para o log, nunca para o cliente.
+ */
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-  @ExceptionHandler(AuthenticationException.class)
-  public ResponseEntity<ApiErrorResponse> handleAuthenticationException(
-      AuthenticationException ex, HttpServletRequest request) {
+  private static final String UNIQUE_VIOLATION = "23505";
+  private static final String FOREIGN_KEY_VIOLATION = "23503";
+  private static final String DATA_EXCEPTION_CLASS = "22";
 
-    log.warn("Authentication failed");
-    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-        .body(
-            buildErrorResponse(
-                HttpStatus.UNAUTHORIZED,
-                ex instanceof BadCredentialsException
-                    ? "Email ou senha inválidos"
-                    : "Autenticação necessária",
-                request.getRequestURI(),
-                null));
+  public record InvalidField(String field, String message) {}
+
+  @ExceptionHandler(AuthenticationException.class)
+  ProblemDetail handleAuthentication(AuthenticationException ex) {
+    return problem(
+        HttpStatus.UNAUTHORIZED,
+        ex instanceof BadCredentialsException
+            ? "Email ou senha inválidos"
+            : "Autenticação necessária");
   }
 
   @ExceptionHandler(AccessDeniedException.class)
-  public ResponseEntity<ApiErrorResponse> handleAccessDeniedException(
-      AccessDeniedException ex, HttpServletRequest request) {
-
-    log.warn("Access denied: {}", ex.getMessage());
-    return ResponseEntity.status(HttpStatus.FORBIDDEN)
-        .body(
-            buildErrorResponse(
-                HttpStatus.FORBIDDEN, "Acesso negado", request.getRequestURI(), null));
+  ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+    return problem(HttpStatus.FORBIDDEN, "Acesso negado");
   }
 
-  @ExceptionHandler(ResourceNotFoundException.class)
-  public ResponseEntity<ApiErrorResponse> handleResourceNotFoundException(
-      ResourceNotFoundException ex, HttpServletRequest request) {
+  @ExceptionHandler({ResourceNotFoundException.class, MarketDataNotFoundException.class})
+  ProblemDetail handleNotFound(RuntimeException ex) {
+    return problem(HttpStatus.NOT_FOUND, ex.getMessage());
+  }
 
-    log.warn("Resource not found: {}", ex.getMessage());
-    return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(
-            buildErrorResponse(
-                HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null));
+  @ExceptionHandler(ConflictException.class)
+  ProblemDetail handleConflict(ConflictException ex) {
+    return problem(HttpStatus.CONFLICT, ex.getMessage());
   }
 
   @ExceptionHandler(BusinessException.class)
-  public ResponseEntity<ApiErrorResponse> handleBusinessException(
-      BusinessException ex, HttpServletRequest request) {
-
-    log.warn("Business exception: {}", ex.getMessage());
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-        .body(
-            buildErrorResponse(
-                HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null));
+  ProblemDetail handleBusiness(BusinessException ex) {
+    return problem(HttpStatus.BAD_REQUEST, ex.getMessage());
   }
 
-  @ExceptionHandler(MarketDataNotFoundException.class)
-  public ResponseEntity<ApiErrorResponse> handleMarketDataNotFound(
-      MarketDataNotFoundException ex, HttpServletRequest request) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(
-            buildErrorResponse(
-                HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null));
+  /** O limite atingido é o nosso com o provedor, não o do cliente; por isso não é 429. */
+  @ExceptionHandler({MarketDataUnavailableException.class, MarketDataRateLimitException.class})
+  ProblemDetail handleProviderFailure(RuntimeException ex) {
+    return problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
   }
 
-  @ExceptionHandler(MarketDataRateLimitException.class)
-  public ResponseEntity<ApiErrorResponse> handleMarketDataRateLimit(
-      MarketDataRateLimitException ex, HttpServletRequest request) {
-    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-        .body(
-            buildErrorResponse(
-                HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request.getRequestURI(), null));
-  }
-
-  @ExceptionHandler(MarketDataUnavailableException.class)
-  public ResponseEntity<ApiErrorResponse> handleMarketDataUnavailable(
-      MarketDataUnavailableException ex, HttpServletRequest request) {
-    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-        .body(
-            buildErrorResponse(
-                HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request.getRequestURI(), null));
-  }
-
-  @ExceptionHandler(IllegalArgumentException.class)
-  public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(
-      IllegalArgumentException ex, HttpServletRequest request) {
-
-    log.warn("Illegal argument: {}", ex.getMessage());
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-        .body(
-            buildErrorResponse(
-                HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null));
-  }
-
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<ApiErrorResponse> handleValidationException(
-      MethodArgumentNotValidException ex, HttpServletRequest request) {
-
-    List<ApiErrorResponse.FieldError> fieldErrors =
-        ex.getBindingResult().getFieldErrors().stream()
-            .map(err -> new ApiErrorResponse.FieldError(err.getField(), err.getDefaultMessage()))
-            .collect(Collectors.toList());
-
-    log.warn("Validation error on fields: {}", fieldErrors);
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-        .body(
-            buildErrorResponse(
-                HttpStatus.BAD_REQUEST, "Erro de validação", request.getRequestURI(), fieldErrors));
+  @ExceptionHandler(PropertyReferenceException.class)
+  ProblemDetail handleUnknownSort(PropertyReferenceException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "Campo de ordenação inválido");
   }
 
   @ExceptionHandler(ConstraintViolationException.class)
-  public ResponseEntity<ApiErrorResponse> handleConstraintViolationException(
-      ConstraintViolationException ex, HttpServletRequest request) {
-
-    List<ApiErrorResponse.FieldError> fieldErrors =
+  ProblemDetail handleConstraintViolation(ConstraintViolationException ex) {
+    return invalidFields(
         ex.getConstraintViolations().stream()
             .map(
                 violation -> {
-                  String fieldName = extractFieldName(violation.getPropertyPath().toString());
-                  return new ApiErrorResponse.FieldError(fieldName, violation.getMessage());
+                  String path = violation.getPropertyPath().toString();
+                  return new InvalidField(
+                      path.substring(path.lastIndexOf('.') + 1), violation.getMessage());
                 })
-            .collect(Collectors.toList());
+            .toList());
+  }
 
-    log.warn("Constraint violation on fields: {}", fieldErrors);
-    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-        .body(
-            buildErrorResponse(
-                HttpStatus.BAD_REQUEST, "Erro de validação", request.getRequestURI(), fieldErrors));
+  /** Última defesa: duas requisições simultâneas podem passar pela mesma verificação prévia. */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
+    String state =
+        ex.getMostSpecificCause() instanceof SQLException sql && sql.getSQLState() != null
+            ? sql.getSQLState()
+            : "";
+    if (state.equals(UNIQUE_VIOLATION) || state.equals(FOREIGN_KEY_VIOLATION)) {
+      return problem(HttpStatus.CONFLICT, "A operação conflita com dados existentes");
+    }
+    if (state.startsWith(DATA_EXCEPTION_CLASS)) {
+      return problem(HttpStatus.BAD_REQUEST, "Valor fora do limite permitido");
+    }
+    return handleUnexpected(ex);
   }
 
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<ApiErrorResponse> handleGenericException(
-      Exception ex, HttpServletRequest request) {
-
-    log.error("Erro interno no servidor", ex);
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .body(
-            buildErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "Erro interno do servidor",
-                request.getRequestURI(),
-                null));
+  ProblemDetail handleUnexpected(Exception ex) {
+    log.error("Unexpected error", ex);
+    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor");
   }
 
-  private ApiErrorResponse buildErrorResponse(
-      HttpStatus status,
-      String message,
-      String path,
-      List<ApiErrorResponse.FieldError> fieldErrors) {
-    return new ApiErrorResponse(
-        LocalDateTime.now(), status.value(), status.getReasonPhrase(), message, path, fieldErrors);
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    ProblemDetail body =
+        invalidFields(
+            ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new InvalidField(error.getField(), error.getDefaultMessage()))
+                .toList());
+    return new ResponseEntity<>(body, headers, status);
   }
 
-  private String extractFieldName(String propertyPath) {
-    if (propertyPath == null || propertyPath.isEmpty()) {
-      return propertyPath;
+  /** Erros do próprio Spring MVC: JSON malformado, tipo errado, rota ou método inexistente. */
+  @Override
+  protected ResponseEntity<Object> handleExceptionInternal(
+      Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    if (status.is5xxServerError()) {
+      log.error("Unexpected error", ex);
     }
-    int lastDotIndex = propertyPath.lastIndexOf('.');
-    return lastDotIndex >= 0 ? propertyPath.substring(lastDotIndex + 1) : propertyPath;
+    String detail =
+        switch (status.value()) {
+          case 400 -> "Requisição malformada ou parâmetro inválido";
+          case 404 -> "Rota não encontrada";
+          case 405 -> "Método não permitido nesta rota";
+          case 406, 415 -> "Formato não suportado; use application/json";
+          default -> status.is5xxServerError() ? "Erro interno do servidor" : "Requisição inválida";
+        };
+    return new ResponseEntity<>(problem(status, detail), headers, status);
+  }
+
+  private static ProblemDetail invalidFields(List<InvalidField> fields) {
+    ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Erro de validação");
+    problem.setProperty("fieldErrors", fields);
+    return problem;
+  }
+
+  private static ProblemDetail problem(HttpStatusCode status, String detail) {
+    return ProblemDetail.forStatusAndDetail(status, detail);
   }
 }

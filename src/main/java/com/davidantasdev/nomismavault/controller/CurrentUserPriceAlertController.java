@@ -35,13 +35,19 @@ public class CurrentUserPriceAlertController {
   @GetMapping
   public ResponseEntity<PageResponse<PriceAlertResponse>> findAll(Pageable pageable) {
     return ResponseEntity.ok(
-        PageResponse.from(priceAlertService.findAllByUser(currentUserId(), pageable)));
+        PageResponse.from(
+            priceAlertService.findAllByUser(
+                currentUserId(),
+                Sorting.allow(pageable, "id", "targetPrice", "createdAt", "triggeredAt"))));
   }
 
   @GetMapping("/active")
   public ResponseEntity<PageResponse<PriceAlertResponse>> findActive(Pageable pageable) {
     return ResponseEntity.ok(
-        PageResponse.from(priceAlertService.findActiveByUser(currentUserId(), pageable)));
+        PageResponse.from(
+            priceAlertService.findActiveByUser(
+                currentUserId(),
+                Sorting.allow(pageable, "id", "targetPrice", "createdAt", "triggeredAt"))));
   }
 
   @GetMapping("/{alertId}")

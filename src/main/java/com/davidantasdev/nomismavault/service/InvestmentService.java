@@ -50,8 +50,7 @@ public class InvestmentService {
     Investment investment =
         investmentRepository
             .findByIdAndPortfolio(investmentId, portfolio)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Investment not found for this portfolio"));
+            .orElseThrow(() -> new ResourceNotFoundException("Posição não encontrada"));
 
     Asset asset = investment.getAsset();
     BigDecimal currentPrice;
@@ -96,8 +95,7 @@ public class InvestmentService {
     Investment investment =
         investmentRepository
             .findByIdAndPortfolio(investmentId, portfolio)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Investment not found for this portfolio"));
+            .orElseThrow(() -> new ResourceNotFoundException("Posição não encontrada"));
 
     return investmentMapper.toResponse(investment);
   }

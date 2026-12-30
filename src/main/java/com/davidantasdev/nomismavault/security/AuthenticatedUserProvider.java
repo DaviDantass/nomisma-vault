@@ -12,7 +12,7 @@ public class AuthenticatedUserProvider {
   public Long getCurrentUserId() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
-      throw new AuthenticationCredentialsNotFoundException("User not authenticated");
+      throw new AuthenticationCredentialsNotFoundException("Autenticação necessária");
     }
     return user.getId();
   }

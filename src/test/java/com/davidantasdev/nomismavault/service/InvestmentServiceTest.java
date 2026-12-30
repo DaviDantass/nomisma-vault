@@ -108,7 +108,7 @@ class InvestmentServiceTest {
             ResourceNotFoundException.class,
             () -> investmentService.getInvestmentWithPnL(portfolioId, investmentId));
 
-    assertEquals("Investment not found for this portfolio", exception.getMessage());
+    assertEquals("Posição não encontrada", exception.getMessage());
     verify(investmentRepository).findByIdAndPortfolio(investmentId, portfolio);
     verifyNoInteractions(marketDataService);
   }

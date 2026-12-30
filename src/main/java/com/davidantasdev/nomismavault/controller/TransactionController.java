@@ -29,7 +29,17 @@ public class TransactionController {
       @PathVariable Long portfolioId, Pageable pageable) {
 
     return ResponseEntity.ok(
-        PageResponse.from(transactionService.findAllByPortfolio(portfolioId, pageable)));
+        PageResponse.from(
+            transactionService.findAllByPortfolio(
+                portfolioId,
+                Sorting.allow(
+                    pageable,
+                    "id",
+                    "transactionDate",
+                    "quantity",
+                    "price",
+                    "totalAmount",
+                    "createdAt"))));
   }
 
   @GetMapping("/{transactionId}")
@@ -48,7 +58,18 @@ public class TransactionController {
 
     return ResponseEntity.ok(
         PageResponse.from(
-            transactionService.getTransactionsByPeriod(portfolioId, start, end, pageable)));
+            transactionService.getTransactionsByPeriod(
+                portfolioId,
+                start,
+                end,
+                Sorting.allow(
+                    pageable,
+                    "id",
+                    "transactionDate",
+                    "quantity",
+                    "price",
+                    "totalAmount",
+                    "createdAt"))));
   }
 
   @PostMapping

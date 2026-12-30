@@ -38,7 +38,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Alertas de preço e snapshots diários de patrimônio e de cotações observadas.
 - Isolamento por usuário: o id vem do token, e a carteira de outra pessoa responde 404.
 - Papéis USER e ADMIN: somente ADMIN altera ativos e categorias, que são compartilhados.
-- Paginação com contrato estável e respostas de erro padronizadas.
+- Paginação com contrato estável e erros no padrão `ProblemDetail` (RFC 9457).
 - Cotações Brapi com cache, timeout, fallback e tratamento de indisponibilidade, limite e ativo não encontrado.
 - Indicadores SELIC e IPCA pelo Banco Central (SGS).
 - Auditoria de criação e exclusão de transações financeiras.
