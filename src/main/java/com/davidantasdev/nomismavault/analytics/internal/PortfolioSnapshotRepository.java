@@ -2,11 +2,15 @@ package com.davidantasdev.nomismavault.analytics.internal;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface PortfolioSnapshotRepository extends JpaRepository<PortfolioSnapshot, Long> {
+
+  List<PortfolioSnapshot> findAllByPortfolioIdAndSnapshotDateBetweenOrderBySnapshotDate(
+      Long portfolioId, LocalDate from, LocalDate to);
 
   /** Idempotent, even under concurrent calls. */
   @Modifying

@@ -3,8 +3,10 @@ package com.davidantasdev.nomismavault.catalog;
 import com.davidantasdev.nomismavault.catalog.internal.AssetRepository;
 import com.davidantasdev.nomismavault.catalog.internal.AssetSplit;
 import com.davidantasdev.nomismavault.catalog.internal.AssetSplitRepository;
+import com.davidantasdev.nomismavault.catalog.internal.PriceHistoryRepository;
 import com.davidantasdev.nomismavault.shared.ResourceNotFoundException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -21,6 +23,7 @@ public class AssetCatalog {
 
   private final AssetRepository assetRepository;
   private final AssetSplitRepository splitRepository;
+  private final PriceHistoryRepository priceHistoryRepository;
   private final Clock clock;
 
   public Asset get(Long assetId) {
@@ -51,6 +54,10 @@ public class AssetCatalog {
             Collectors.groupingBy(
                 split -> split.getAsset().getId(),
                 Collectors.mapping(AssetSplit::toSplit, Collectors.toList())));
+  }
+
+  public List<ObservedPrice> observedPrices(Collection<Long> assetIds, LocalDate until) {
+    return priceHistoryRepository.findObservedPrices(assetIds, until);
   }
 
   public List<Asset> findAll(Collection<Long> assetIds) {

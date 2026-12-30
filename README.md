@@ -38,6 +38,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 - Lucro realizado por venda, ativo e período, inclusive de posições encerradas.
 - Dividendos, JCP e rendimentos, com imposto retido e totais por mês e ativo.
 - Desdobramentos e grupamentos aplicados a todas as carteiras, mesmo quando registrados depois.
+- Rentabilidade por TWR e XIRR, com aviso quando um preço é estimado.
 - Dashboard, histórico diário de preços e evolução do patrimônio.
 - Alertas avaliados a cada preço registrado, com disparo único.
 
