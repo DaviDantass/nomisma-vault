@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
@@ -18,8 +19,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
   Optional<Transaction> findByIdAndPortfolio(Long id, Portfolio portfolio);
 
-  List<Transaction> findAllByPortfolioAndAssetOrderByTransactionDateAscIdAsc(
-      Portfolio portfolio, Asset asset);
+  List<Transaction> findAllByPortfolioAndAsset(Portfolio portfolio, Asset asset);
+
+  @Query(
+      "select distinct transaction.asset from Transaction transaction where transaction.portfolio = :portfolio")
+  List<Asset> findDistinctAssetsByPortfolio(Portfolio portfolio);
 
   Page<Transaction> findByPortfolioIdAndTransactionDateBetween(
       Long portfolioId, LocalDate startDate, LocalDate endDate, Pageable pageable);

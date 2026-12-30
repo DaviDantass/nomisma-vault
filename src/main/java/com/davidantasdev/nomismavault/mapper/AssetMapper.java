@@ -6,7 +6,7 @@ import com.davidantasdev.nomismavault.entity.Asset;
 import java.util.List;
 import org.mapstruct.*;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = PlainDecimalMapper.class)
 public interface AssetMapper {
 
   @Mapping(target = "categoryName", source = "category.name")

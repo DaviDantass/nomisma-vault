@@ -33,7 +33,7 @@ As cotações são obtidas pela [Brapi](https://brapi.dev/) por uma fronteira in
 
 - Cadastro, login e perfil próprio com JWT e BCrypt.
 - Carteiras, ativos, categorias, compras e vendas com taxas.
-- Atualização transacional de quantidade e preço médio, com bloqueio de venda acima do saldo.
+- Posição recalculada por data a partir das transações: compras retroativas, taxas e escritas simultâneas dão o mesmo resultado.
 - Dashboard em `/api/v1/me/dashboard` com patrimônio, P&L, carteiras e alertas ativos.
 - Alertas de preço e snapshots diários de patrimônio e de cotações observadas.
 - Isolamento por usuário: o id vem do token, e a carteira de outra pessoa responde 404.

@@ -24,21 +24,21 @@ public class PortfolioSnapshot {
   @NotNull(message = "Portfólio não pode ser nulo")
   private Portfolio portfolio;
 
-  @Column(name = "total_invested", precision = 15, scale = 2, nullable = false)
+  @Column(name = "total_invested", precision = 20, scale = 2, nullable = false)
   @NotNull(message = "Total investido não pode ser nulo")
   @DecimalMin(value = "0", message = "Total investido não pode ser negativo")
   private BigDecimal totalInvested;
 
-  @Column(name = "current_value", precision = 15, scale = 2, nullable = false)
+  @Column(name = "current_value", precision = 20, scale = 2, nullable = false)
   @NotNull(message = "O valor atual é obrigatório.")
   @DecimalMin(value = "0", message = "Valor atual não pode ser negativo")
   private BigDecimal currentValue;
 
-  @Column(name = "profit_loss", precision = 15, scale = 2, nullable = false)
+  @Column(name = "profit_loss", precision = 20, scale = 2, nullable = false)
   @NotNull(message = "Lucro/Prejuízo não pode ser nulo")
   private BigDecimal profitLoss;
 
-  @Column(name = "profit_loss_percent", precision = 10, scale = 4, nullable = false)
+  @Column(name = "profit_loss_percent", precision = 20, scale = 4, nullable = false)
   @NotNull(message = "Percentual de lucro/prejuízo não pode ser nulo")
   private BigDecimal profitLossPercent;
 

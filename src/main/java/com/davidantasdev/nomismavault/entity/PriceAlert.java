@@ -2,8 +2,8 @@ package com.davidantasdev.nomismavault.entity;
 
 import com.davidantasdev.nomismavault.entity.enums.AlertCondition;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -26,9 +26,9 @@ public class PriceAlert {
   @NotNull(message = "Ativo não pode ser nulo")
   private Asset asset;
 
-  @Column(name = "target_price", precision = 15, scale = 2, nullable = false)
+  @Column(name = "target_price", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "Preço alvo não pode ser nulo")
-  @DecimalMin(value = "0.01", message = "Preço alvo deve ser maior que 0")
+  @Positive(message = "Preço alvo deve ser maior que 0")
   private BigDecimal targetPrice;
 
   @Enumerated(EnumType.STRING)

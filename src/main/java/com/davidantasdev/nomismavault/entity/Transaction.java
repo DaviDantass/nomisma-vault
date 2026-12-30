@@ -4,6 +4,7 @@ import com.davidantasdev.nomismavault.entity.enums.TransactionType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,17 +36,16 @@ public class Transaction {
 
   @Column(name = "quantity", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "Quantidade não pode ser nula")
-  @DecimalMin(value = "0.01", message = "Quantidade deve ser maior que 0")
+  @Positive(message = "Quantidade deve ser maior que 0")
   private BigDecimal quantity;
 
-  @Column(name = "price", precision = 15, scale = 2, nullable = false)
+  @Column(name = "price", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "Preço não pode ser nulo")
-  @DecimalMin(value = "0.01", message = "Preço deve ser maior que 0")
+  @Positive(message = "Preço deve ser maior que 0")
   private BigDecimal price;
 
-  @Column(name = "total_amount", precision = 15, scale = 2, nullable = false)
+  @Column(name = "total_amount", precision = 20, scale = 2, nullable = false)
   @NotNull(message = "Valor total não pode ser nulo")
-  @DecimalMin(value = "0.01", message = "Valor total deve ser maior que 0")
   private BigDecimal totalAmount;
 
   @Column(name = "fees", precision = 10, scale = 2)

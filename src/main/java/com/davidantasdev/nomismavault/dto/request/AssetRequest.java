@@ -1,8 +1,9 @@
 package com.davidantasdev.nomismavault.dto.request;
 
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
@@ -15,5 +16,7 @@ public record AssetRequest(
         @Size(max = 200, message = "Nome deve ter no máximo 200 caracteres")
         String name,
     @NotNull(message = "Categoria não pode ser nula") Long categoryId,
-    @DecimalMin(value = "0", message = "Preço não pode ser negativo") BigDecimal currentPrice,
+    @PositiveOrZero(message = "Preço não pode ser negativo")
+        @Digits(integer = 12, fraction = 8, message = "Preço aceita até 12 inteiros e 8 decimais")
+        BigDecimal currentPrice,
     Boolean active) {}

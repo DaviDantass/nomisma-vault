@@ -37,7 +37,7 @@ public class Asset {
   private InvestmentCategory category;
 
   /** Última cotação conhecida, que pode estar desatualizada quando o provedor falhar. */
-  @Column(name = "current_price", precision = 15, scale = 2)
+  @Column(name = "current_price", precision = 20, scale = 8)
   @DecimalMin(value = "0", message = "Preço não pode ser negativo")
   private BigDecimal currentPrice;
 

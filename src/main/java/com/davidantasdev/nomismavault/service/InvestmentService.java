@@ -1,5 +1,6 @@
 package com.davidantasdev.nomismavault.service;
 
+import com.davidantasdev.nomismavault.domain.Decimals;
 import com.davidantasdev.nomismavault.dto.response.AssetQuoteDTO;
 import com.davidantasdev.nomismavault.dto.response.InvestmentResponse;
 import com.davidantasdev.nomismavault.dto.response.InvestmentWithPnLResponse;
@@ -69,9 +70,9 @@ public class InvestmentService {
     return new InvestmentWithPnLResponse(
         investment.getId(),
         asset.getTicker(),
-        investment.getQuantity(),
-        investment.getAveragePrice(),
-        currentPrice,
+        Decimals.plain(investment.getQuantity()),
+        Decimals.plain(investment.getAveragePrice()),
+        Decimals.plain(currentPrice),
         investment.calculateTotalInvested(),
         investment.calculateMarketValue(currentPrice),
         investment.calculateProfitLoss(currentPrice),

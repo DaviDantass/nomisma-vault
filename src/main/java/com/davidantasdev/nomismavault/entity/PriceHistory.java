@@ -1,8 +1,8 @@
 package com.davidantasdev.nomismavault.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -28,9 +28,9 @@ public class PriceHistory {
   @NotNull(message = "O ativo é obrigatório.")
   private Asset asset;
 
-  @Column(name = "price", precision = 15, scale = 2, nullable = false)
+  @Column(name = "price", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "O preço é obrigatório.")
-  @DecimalMin(value = "0.01", message = "Preço deve ser maior que 0")
+  @Positive(message = "Preço deve ser maior que 0")
   private BigDecimal price;
 
   @Column(name = "date", nullable = false)

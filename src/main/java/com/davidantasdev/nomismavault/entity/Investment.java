@@ -1,9 +1,10 @@
 package com.davidantasdev.nomismavault.entity;
 
-import com.davidantasdev.nomismavault.entity.enums.TransactionType;
+import com.davidantasdev.nomismavault.domain.Decimals;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -34,12 +35,12 @@ public class Investment {
 
   @Column(name = "quantity", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "Quantidade não pode ser nula")
-  @DecimalMin(value = "0.01", message = "Quantidade deve ser maior que 0")
+  @Positive(message = "Quantidade deve ser maior que 0")
   private BigDecimal quantity;
 
-  @Column(name = "average_price", precision = 15, scale = 2, nullable = false)
+  @Column(name = "average_price", precision = 20, scale = 8, nullable = false)
   @NotNull(message = "Preço médio não pode ser nulo")
-  @DecimalMin(value = "0.01", message = "Preço deve ser maior que 0")
+  @PositiveOrZero(message = "Preço médio não pode ser negativo")
   private BigDecimal averagePrice;
 
   @Column(name = "purchase_date", nullable = false)
@@ -144,26 +145,8 @@ public class Investment {
     this.updatedAt = updatedAt;
   }
 
-  public void updatePosition(
-      TransactionType type, BigDecimal transactionQuantity, BigDecimal transactionPrice) {
-    if (type == TransactionType.BUY) {
-      BigDecimal currentTotal = this.quantity.multiply(this.averagePrice);
-      BigDecimal newTotal = transactionQuantity.multiply(transactionPrice);
-      BigDecimal newQuantity = this.quantity.add(transactionQuantity);
-
-      this.averagePrice = currentTotal.add(newTotal).divide(newQuantity, 2, RoundingMode.HALF_UP);
-      this.quantity = newQuantity;
-    } else if (type == TransactionType.SELL) {
-      this.quantity = this.quantity.subtract(transactionQuantity);
-    }
-  }
-
-  public boolean hasEnoughQuantity(BigDecimal sellQuantity) {
-    return this.quantity.compareTo(sellQuantity) >= 0;
-  }
-
   public BigDecimal calculateProfitLoss(BigDecimal currentPrice) {
-    return currentPrice.subtract(this.averagePrice).multiply(this.quantity);
+    return calculateMarketValue(currentPrice).subtract(calculateTotalInvested());
   }
 
   public BigDecimal calculateProfitLossPercent(BigDecimal currentPrice) {
@@ -177,11 +160,11 @@ public class Investment {
   }
 
   public BigDecimal calculateMarketValue(BigDecimal currentPrice) {
-    return currentPrice.multiply(this.quantity);
+    return Decimals.money(currentPrice.multiply(this.quantity));
   }
 
   public BigDecimal calculateTotalInvested() {
-    return this.averagePrice.multiply(this.quantity);
+    return Decimals.money(this.averagePrice.multiply(this.quantity));
   }
 
   @Override

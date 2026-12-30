@@ -139,7 +139,7 @@ class InvestmentServiceTest {
     InvestmentWithPnLResponse response =
         investmentService.getInvestmentWithPnL(portfolioId, investmentId);
 
-    assertEquals(new BigDecimal("31.50"), response.currentPrice());
+    assertEquals(new BigDecimal("31.5"), response.currentPrice());
     org.junit.jupiter.api.Assertions.assertTrue(response.usingFallbackPrice());
   }
 }

@@ -6,7 +6,7 @@ import com.davidantasdev.nomismavault.entity.PriceAlert;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = PlainDecimalMapper.class)
 public interface PriceAlertMapper {
   @Mapping(target = "userId", source = "user.id")
   @Mapping(target = "assetId", source = "asset.id")

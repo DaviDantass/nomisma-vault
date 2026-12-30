@@ -5,7 +5,7 @@ import com.davidantasdev.nomismavault.dto.response.TransactionResponse;
 import com.davidantasdev.nomismavault.entity.Transaction;
 import org.mapstruct.*;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = PlainDecimalMapper.class)
 public interface TransactionMapper {
 
   @Mapping(target = "portfolioId", source = "portfolio.id")
